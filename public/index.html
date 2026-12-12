@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service usage · morning view</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M7 21l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg:#f4f5fa; --bg2:#eceefb; --card:#ffffff; --ink:#14142b; --mute:#6a6d85; --line:#e6e8f2; --soft:#f6f7fc;
+    --brand:#4f46e5; --brand2:#7c3aed; --brand-soft:#eef0ff;
+    --bad:#dc2626; --bad-soft:#fef0f0; --warn:#d97706; --warn-soft:#fff7e6; --ok:#059669; --ok-soft:#e8f8f1;
+    --shadow:0 1px 2px rgba(20,20,43,.04),0 8px 24px -12px rgba(20,20,43,.12);
+    --radius:16px;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0c0d1a; --bg2:#14152b; --card:#15162b; --ink:#eceefc; --mute:#9396b3; --line:#262847; --soft:#1b1d38;
+    --brand:#818cf8; --brand2:#a78bfa; --brand-soft:#23254a;
+    --bad:#f87171; --bad-soft:#341a22; --warn:#fbbf24; --warn-soft:#352a14; --ok:#34d399; --ok-soft:#12302a;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.6);
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font:15px/1.55 Inter,"Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink);
+    background:radial-gradient(1200px 500px at 85% -10%,var(--bg2),transparent 60%),var(--bg); min-height:100vh; -webkit-font-smoothing:antialiased; }
+  main { max-width:1120px; margin:0 auto; padding:0 20px 56px; }
+  .num { font-variant-numeric:tabular-nums; }
+
+  /* top bar */
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:22px 0 8px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .logo { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; color:#fff;
+    background:linear-gradient(135deg,var(--brand),var(--brand2)); box-shadow:0 8px 20px -8px var(--brand); }
+  h1 { font-size:20px; line-height:1.2; margin:0; letter-spacing:-.01em; }
+  .sub { font-size:13px; color:var(--mute); }
+  .head-right { display:flex; align-items:center; gap:10px; }
+  .chip { font-size:12px; padding:6px 12px; border-radius:99px; background:var(--card); border:1px solid var(--line); color:var(--mute); box-shadow:var(--shadow); }
+  .icon-btn { width:36px; height:36px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; display:grid; place-items:center; box-shadow:var(--shadow); }
+  .icon-btn:hover { border-color:var(--brand); }
+
+  /* filters */
+  .filters { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; background:var(--card); border:1px solid var(--line);
+    border-radius:var(--radius); padding:14px 16px; margin:14px 0 8px; box-shadow:var(--shadow); }
+  .field { display:flex; flex-direction:column; gap:5px; min-width:0; }
+  .field > span { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); }
+  .control { position:relative; display:flex; align-items:center; }
+  .control svg { position:absolute; left:11px; pointer-events:none; color:var(--mute); }
+  .control.chev::after { content:""; position:absolute; right:12px; width:7px; height:7px; border-right:2px solid var(--mute); border-bottom:2px solid var(--mute); transform:rotate(45deg) translateY(-2px); pointer-events:none; }
+  select,input { font:inherit; font-size:14px; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:9px 12px; height:40px; outline:none; transition:border-color .15s, box-shadow .15s; width:100%; }
+  select { appearance:none; -webkit-appearance:none; padding-right:32px; min-width:170px; cursor:pointer; font-weight:500; }
+  input[type=search] { padding-left:34px; min-width:190px; }
+  input[type=date] { min-width:150px; color-scheme:light; } :root[data-theme="dark"] input[type=date] { color-scheme:dark; }
+  select:hover,input:hover { border-color:color-mix(in srgb,var(--brand) 45%,var(--line)); }
+  select:focus,input:focus { border-color:var(--brand); box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent); }
+  .spacer { flex:1; }
+  .quick { display:flex; gap:4px; background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:3px; height:40px; }
+  .quick button,.reset { font:inherit; font-size:13px; font-weight:600; border:0; background:transparent; color:var(--mute); padding:0 12px; border-radius:8px; cursor:pointer; }
+  .quick button:hover { color:var(--ink); } .quick button.on { background:var(--card); color:var(--brand); box-shadow:var(--shadow); }
+  .reset { height:40px; border:1px solid var(--line); border-radius:10px; background:var(--card); } .reset:hover { color:var(--bad); border-color:var(--bad); }
+
+  h2 { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:var(--mute); margin:30px 0 12px; display:flex; align-items:center; gap:8px; }
+  h2 .pill { font-size:11px; letter-spacing:0; text-transform:none; font-weight:600; background:var(--brand-soft); color:var(--brand); padding:2px 10px; border-radius:99px; }
+
+  /* alerts */
+  .alerts { display:grid; gap:10px; }
+  .alert { display:flex; gap:14px; align-items:flex-start; padding:14px 16px; border-radius:14px; border:1px solid var(--line); background:var(--card); box-shadow:var(--shadow); }
+  .alert .ico { flex:none; width:34px; height:34px; border-radius:10px; display:grid; place-items:center; }
+  .alert b { display:block; font-size:14px; } .alert p { margin:2px 0 0; font-size:13px; color:var(--mute); }
+  .alert.bad { background:var(--bad-soft); border-color:color-mix(in srgb,var(--bad) 30%,var(--line)); } .alert.bad .ico { background:var(--bad); color:#fff; }
+  .alert.info .ico { background:var(--brand-soft); color:var(--brand); } .alert.note .ico { background:var(--warn-soft); color:var(--warn); }
+  .alert .go { margin-left:auto; align-self:center; font:inherit; font-size:13px; font-weight:600; color:var(--bad); background:transparent; border:1px solid color-mix(in srgb,var(--bad) 40%,transparent); border-radius:8px; padding:6px 12px; cursor:pointer; white-space:nowrap; }
+  .alert .go:hover { background:var(--bad); color:#fff; }
+
+  /* KPI cards */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px 12px; box-shadow:var(--shadow); position:relative; overflow:hidden; transition:transform .15s; }
+  .kpi:hover { transform:translateY(-2px); }
+  .kpi .top { display:flex; align-items:center; justify-content:space-between; color:var(--mute); font-size:13px; font-weight:500; }
+  .kpi .ic { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; background:var(--brand-soft); color:var(--brand); }
+  .kpi .val { font-size:30px; font-weight:700; letter-spacing:-.02em; margin:8px 0 2px; }
+  .kpi .val small { font-size:15px; font-weight:600; color:var(--mute); margin-left:3px; }
+  .kpi .hint { font-size:12px; color:var(--mute); }
+  .kpi svg.spark { width:100%; height:38px; margin-top:8px; display:block; }
+
+  /* chart */
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; }
+  .chart-wrap { position:relative; }
+  #chart { width:100%; height:auto; display:block; }
+  .tip { position:absolute; pointer-events:none; background:var(--ink); color:var(--card); font-size:12px; padding:8px 11px; border-radius:10px; transform:translate(-50%,-110%); white-space:nowrap; opacity:0; transition:opacity .1s; box-shadow:0 10px 24px -8px rgba(0,0,0,.4); }
+  .tip b { display:block; font-size:13px; } .tip.show { opacity:1; }
+  .legend { display:flex; gap:16px; font-size:12px; color:var(--mute); margin-bottom:6px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+
+  /* table */
+  .table-wrap { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:auto; }
+  table { width:100%; border-collapse:collapse; min-width:720px; }
+  th { text-align:right; font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--mute); padding:12px 16px; background:var(--soft); border-bottom:1px solid var(--line); cursor:pointer; user-select:none; white-space:nowrap; }
+  th:first-child,td:first-child { text-align:left; } th:hover { color:var(--ink); } th.sorted { color:var(--brand); }
+  td { text-align:right; padding:13px 16px; border-bottom:1px solid var(--line); font-size:14px; }
+  tbody tr:last-child td { border-bottom:0; } tbody tr { cursor:pointer; transition:background .12s; } tbody tr:hover { background:var(--soft); }
+  tbody tr.sel { background:var(--brand-soft); box-shadow:inset 3px 0 0 var(--brand); }
+  .svc { display:flex; align-items:center; gap:10px; font-weight:600; }
+  .dot { width:10px; height:10px; border-radius:50%; }
+  .barcell { display:flex; align-items:center; justify-content:flex-end; gap:10px; }
+  .bar { width:70px; height:6px; border-radius:99px; background:var(--line); overflow:hidden; } .bar i { display:block; height:100%; border-radius:99px; }
+  .badge { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; padding:4px 10px; border-radius:99px; }
+  .badge.worsening { background:var(--bad-soft); color:var(--bad); } .badge.stable { background:var(--ok-soft); color:var(--ok); } .badge.insufficient_data { background:var(--soft); color:var(--mute); border:1px solid var(--line); }
+  .empty { padding:36px; text-align:center; color:var(--mute); }
+
+  /* quality */
+  .quality { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .q { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow); }
+  .q .n { font-size:26px; font-weight:700; color:var(--brand); } .q .n.zero { color:var(--mute); } .q b { display:block; font-size:13px; } .q p { margin:3px 0 0; font-size:12px; color:var(--mute); }
+  footer { margin-top:34px; font-size:12px; color:var(--mute); text-align:center; }
+
+  .fade { animation:fade .35s ease both; } @keyframes fade { from { opacity:0; transform:translateY(6px);} to { opacity:1; transform:none;} }
+  @media (max-width:640px) { .spacer { display:none; } .field, .quick { flex:1 1 100%; } select,input { min-width:0!important; } .kpi .val { font-size:26px; } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-7 5 4 7-9"/></svg></div>
+      <div><h1>Service usage</h1><div class="sub">Your morning view · what changed, what costs, what to fix</div></div>
+    </div>
+    <div class="head-right">
+      <span class="chip" id="range">Loading…</span>
+      <button class="icon-btn" id="theme" title="Toggle dark mode" aria-label="Toggle dark mode">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="filters" aria-label="Filters">
+    <label class="field"><span>Service</span><div class="control chev"><select id="service"></select></div></label>
+    <label class="field"><span>From</span><input type="date" id="from"></label>
+    <label class="field"><span>To</span><input type="date" id="to"></label>
+    <div class="field"><span>Quick range</span>
+      <div class="quick" id="quick"><button data-d="7">7d</button><button data-d="14">14d</button><button data-d="0" class="on">All</button></div></div>
+    <div class="spacer"></div>
+    <label class="field"><span>Search services</span><div class="control">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="q" placeholder="e.g. payments"></div></label>
+    <button class="reset" id="reset">Reset</button>
+  </section>
+
+  <h2>What needs attention</h2>
+  <div class="alerts" id="alerts"></div>
+
+  <h2>Headline numbers <span class="pill" id="scope">all services</span></h2>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Error rate by day</h2>
+  <div class="panel">
+    <div class="legend"><span><i style="background:var(--brand)"></i>Error rate (%)</span><span><i style="background:var(--bad)"></i>Spike above 2×</span></div>
+    <div class="chart-wrap"><svg id="chart" viewBox="0 0 900 280" role="img" aria-label="Daily error rate"></svg><div class="tip" id="tip"></div></div>
+  </div>
+
+  <h2>Services <span class="pill">click a row to focus · click a header to sort</span></h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th data-k="service">Service</th><th data-k="requests">Requests</th><th data-k="error_rate_pct">Error rate</th>
+        <th data-k="p95_ms">p95 latency</th><th data-k="cost_usd">Cost</th><th data-k="trend">7-day trend</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <h2>Data quality <span class="pill">what was fixed before you saw the numbers</span></h2>
+  <div class="quality" id="quality"></div>
+  <footer>Numbers come from <code>data/service-usage.json</code> after cleaning · p95 is a request-weighted average of daily p95s.</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 0) => (n == null ? '—' : n.toLocaleString(undefined, { maximumFractionDigits: d }));
+const compact = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n));
+const PALETTE = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6'];
+const ICONS = {
+  err: '<path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',
+  lat: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  cost: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>',
+  req: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+};
+const svgIcon = (p, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+
+let state = { service: '', from: '', to: '' }, data, sort = { k: 'service', dir: 1 };
+
+/* theme */
+const root = document.documentElement;
+root.dataset.theme = localStorage.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+$('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; localStorage.theme = root.dataset.theme; if (data) drawChart(); };
+
+async function load() {
+  const p = new URLSearchParams(Object.entries(state).filter(([, v]) => v));
+  data = await (await fetch('/api/summary?' + p)).json();
+  render();
+}
+
+function render() {
+  const d = data, m = d.meta;
+  if (!$('service').options.length) {
+    $('service').innerHTML = '<option value="">All services</option>' + m.services.map((s) => `<option>${s}</option>`).join('');
+    $('from').min = $('to').min = m.from; $('from').max = $('to').max = m.to;
+  }
+  $('service').value = state.service; $('from').value = state.from; $('to').value = state.to;
+  $('range').textContent = `${m.from} → ${m.to}`;
+  $('scope').textContent = state.service || 'all services';
+  renderAlerts(); renderKpis(); drawChart(); renderTable(); renderQuality();
+}
+
+function renderAlerts() {
+  const d = data, out = [];
+  d.services.filter((s) => s.trend.status === 'worsening').forEach((s) => out.push(`
+    <div class="alert bad fade"><div class="ico">${svgIcon(ICONS.err, 18)}</div>
+      <div><b>${s.service} is getting worse</b><p>Error rate rose from ${s.trend.prev_error_rate_pct}% to ${s.trend.last_error_rate_pct}% over the last 7 days (${(s.trend.last_error_rate_pct / s.trend.prev_error_rate_pct).toFixed(1)}× higher).</p></div>
+      <button class="go" data-s="${s.service}">Focus on ${s.service}</button></div>`));
+  const top = [...d.services].sort((a, b) => b.cost_usd - a.cost_usd)[0];
+  if (top) out.push(`<div class="alert info fade"><div class="ico">${svgIcon(ICONS.cost, 18)}</div>
+      <div><b>${top.service} is the biggest cost</b><p>$${fmt(top.cost_usd, 2)} in this period — ${Math.round((top.cost_usd / d.services.reduce((a, s) => a + s.cost_usd, 0)) * 100)}% of total spend.</p></div></div>`);
+  if (d.services.length && d.services.every((s) => s.trend.status === 'insufficient_data'))
+    out.push(`<div class="alert note fade"><div class="ico">${svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>', 18)}</div>
+      <div><b>Trend alerts are paused</b><p>Spotting a worsening service needs at least 14 days in range. Widen the dates to turn them back on.</p></div></div>`);
+  $('alerts').innerHTML = out.join('');
+}
+
+function spark(vals, color) {
+  if (vals.length < 2) return '';
+  const w = 220, h = 38, mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1;
+  const pts = vals.map((v, i) => [(i * w) / (vals.length - 1), h - 4 - ((v - mn) / r) * (h - 10)]);
+  const line = pts.map((p) => p.join(',')).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polygon points="0,${h} ${line} ${w},${h}" fill="${color}" opacity=".12"/><polyline points="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function renderKpis() {
+  const k = data.kpis, dl = data.daily;
+  const cards = [
+    ['Error rate', k.error_rate_pct, '%', 'errors ÷ requests', ICONS.err, 'error_rate_pct', '#dc2626'],
+    ['p95 latency', fmt(k.p95_ms), 'ms', 'request-weighted average', ICONS.lat, 'p95_ms', '#4f46e5'],
+    ['Cost', '$' + fmt(k.cost_usd, 2), '', 'invalid values excluded', ICONS.cost, 'cost_usd', '#059669'],
+    ['Requests', fmt(k.requests), '', `${fmt(k.errors)} errors`, ICONS.req, 'requests', '#0ea5e9'],
+  ];
+  $('kpis').innerHTML = cards.map(([l, v, u, hint, ic, key, c]) => `
+    <div class="kpi fade"><div class="top"><span>${l}</span><span class="ic">${svgIcon(ic)}</span></div>
+      <div class="val num">${v}<small>${u}</small></div><div class="hint">${hint}</div>
+      ${spark(dl.map((x) => x[key]).filter((x) => x != null), c)}</div>`).join('');
+}
+
+function drawChart() {
+  const pts = data.daily, svg = $('chart'), W = 900, H = 280, L = 44, R = 16, T = 14, B = 30;
+  if (!pts.length) { svg.innerHTML = '<text x="450" y="140" text-anchor="middle" fill="var(--mute)">No data for this range</text>'; return; }
+  const vals = pts.map((p) => p.error_rate_pct), max = Math.max(...vals) * 1.15 || 1;
+  const med = [...vals].sort((a, b) => a - b)[Math.floor(vals.length / 2)];
+  const X = (i) => L + (i * (W - L - R)) / Math.max(pts.length - 1, 1), Y = (v) => T + (1 - v / max) * (H - T - B);
+  const line = pts.map((p, i) => `${X(i)},${Y(p.error_rate_pct)}`).join(' ');
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = (max * i) / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${v.toFixed(2)}%</text>`; }
+  const step = Math.ceil(pts.length / 7);
+  pts.forEach((p, i) => { if (i % step === 0 || i === pts.length - 1) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--mute)">${p.date.slice(5)}</text>`; });
+  const dots = pts.map((p, i) => (p.error_rate_pct > med * 2 ? `<circle cx="${X(i)}" cy="${Y(p.error_rate_pct)}" r="4.5" fill="var(--bad)" stroke="var(--card)" stroke-width="2"/>` : '')).join('');
+  svg.innerHTML = `<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--brand)" stop-opacity=".28"/><stop offset="1" stop-color="var(--brand)" stop-opacity="0"/></linearGradient></defs>
+    ${g}<polygon points="${X(0)},${H - B} ${line} ${X(pts.length - 1)},${H - B}" fill="url(#gr)"/>
+    <polyline points="${line}" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}
+    <line id="xh" y1="${T}" y2="${H - B}" stroke="var(--mute)" stroke-dasharray="4 4" opacity="0"/><circle id="hd" r="5" fill="var(--brand)" stroke="var(--card)" stroke-width="2.5" opacity="0"/>
+    <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/>`;
+  const tip = $('tip'), xh = $('xh'), hd = $('hd');
+  $('hit').onmousemove = (e) => {
+    const r = svg.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round(((x - L) / (W - L - R)) * (pts.length - 1)))), p = pts[i];
+    xh.setAttribute('x1', X(i)); xh.setAttribute('x2', X(i)); xh.setAttribute('opacity', 1);
+    hd.setAttribute('cx', X(i)); hd.setAttribute('cy', Y(p.error_rate_pct)); hd.setAttribute('opacity', 1);
+    tip.innerHTML = `<b>${p.date}</b>Error rate ${p.error_rate_pct}%<br>${fmt(p.errors)} of ${fmt(p.requests)} requests`;
+    tip.style.left = (X(i) / W) * r.width + 'px'; tip.style.top = (Y(p.error_rate_pct) / H) * r.height + 'px'; tip.classList.add('show');
+  };
+  $('hit').onmouseleave = () => { tip.classList.remove('show'); xh.setAttribute('opacity', 0); hd.setAttribute('opacity', 0); };
+}
+
+function renderTable() {
+  const q = $('q').value.trim().toLowerCase(), maxErr = Math.max(...data.services.map((s) => s.error_rate_pct), 0.01);
+  const rank = { worsening: 0, insufficient_data: 1, stable: 2 };
+  const val = (s) => (sort.k === 'trend' ? rank[s.trend.status] : s[sort.k]);
+  const list = data.services.filter((s) => s.service.includes(q)).sort((a, b) => {
+    const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir;
+  });
+  document.querySelectorAll('th').forEach((th) => th.classList.toggle('sorted', th.dataset.k === sort.k));
+  const idx = (s) => data.meta.services.indexOf(s);
+  $('rows').innerHTML = list.length ? list.map((s) => {
+    const hot = s.trend.status === 'worsening', arrow = hot ? '▲' : s.trend.status === 'stable' ? '●' : '…';
+    return `<tr data-s="${s.service}" class="${s.service === state.service ? 'sel' : ''}">
+      <td><div class="svc"><span class="dot" style="background:${PALETTE[idx(s.service) % 8]}"></span>${s.service}</div></td>
+      <td class="num">${compact(s.requests)}</td>
+      <td class="num"><div class="barcell"><div class="bar"><i style="width:${(s.error_rate_pct / maxErr) * 100}%;background:${s.error_rate_pct > 1 ? 'var(--bad)' : 'var(--brand)'}"></i></div>${s.error_rate_pct}%</div></td>
+      <td class="num">${fmt(s.p95_ms)} ms</td><td class="num">$${fmt(s.cost_usd, 2)}</td>
+      <td><span class="badge ${s.trend.status}">${arrow} ${s.trend.status === 'insufficient_data' ? 'Need 14+ days' : s.trend.status}</span></td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty">No service matches your search.</td></tr>';
+}
+
+function renderQuality() {
+  const q = data.quality, md = q.missing_days;
+  const items = [
+    [q.duplicates_removed, 'Duplicate rows removed', 'Same service and date appearing twice.'],
+    [q.service_name_normalised, 'Names normalised', 'e.g. “Payments-API” merged into payments-api.'],
+    [q.p95_missing, 'Missing latency values', 'Kept in totals, left out of latency only.'],
+    [q.cost_invalid, 'Invalid cost values', 'Negative cost excluded, so total cost is slightly understated.'],
+    [md.length, 'Missing days', md.length ? md.map((x) => `${x.service} on ${x.date}`).join(', ') + ' — not filled in.' : 'No gaps.'],
+    [q.rows_dropped, 'Rows dropped', 'Rows too broken to use.'],
+  ];
+  $('quality').innerHTML = items.map(([n, t, d]) => `<div class="q"><div class="n num ${n ? '' : 'zero'}">${n}</div><b>${t}</b><p>${d}</p></div>`).join('');
+}
+
+/* events */
+const setRange = (days) => {
+  const to = data.meta.to; state.to = ''; state.from = '';
+  if (days) { const f = new Date(Date.parse(to) - (days - 1) * 864e5).toISOString().slice(0, 10); state.from = f; }
+  document.querySelectorAll('#quick button').forEach((b) => b.classList.toggle('on', +b.dataset.d === days));
+  load();
+};
+const customRange = () => document.querySelectorAll('#quick button').forEach((b) => b.classList.remove('on'));
+$('service').onchange = (e) => { state.service = e.target.value; load(); };
+$('from').onchange = (e) => { state.from = e.target.value; customRange(); load(); };
+$('to').onchange = (e) => { state.to = e.target.value; customRange(); load(); };
+$('quick').onclick = (e) => e.target.dataset.d !== undefined && setRange(+e.target.dataset.d);
+$('q').oninput = renderTable;
+$('reset').onclick = () => { state = { service: '', from: '', to: '' }; $('q').value = ''; setRange(0); };
+$('rows').onclick = (e) => { const tr = e.target.closest('tr[data-s]'); if (!tr) return; state.service = state.service === tr.dataset.s ? '' : tr.dataset.s; load(); };
+$('alerts').onclick = (e) => { const b = e.target.closest('.go'); if (b) { state.service = b.dataset.s; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+document.querySelector('thead').onclick = (e) => { const k = e.target.closest('th')?.dataset.k; if (!k) return; sort = { k, dir: sort.k === k ? -sort.dir : 1 }; renderTable(); };
+load();
+</script>
+</body>
+</html>
