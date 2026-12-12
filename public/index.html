@@ -52,6 +52,23 @@
   input[type=date] { min-width:150px; color-scheme:light; } :root[data-theme="dark"] input[type=date] { color-scheme:dark; }
   select:hover,input:hover { border-color:color-mix(in srgb,var(--brand) 45%,var(--line)); }
   select:focus,input:focus { border-color:var(--brand); box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent); }
+  /* custom dropdown */
+  .dd { position:relative; min-width:200px; }
+  .dd-btn { width:100%; height:40px; display:flex; align-items:center; gap:10px; text-align:left; font:inherit; font-size:14px; font-weight:600; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:0 34px 0 12px; cursor:pointer; position:relative; transition:border-color .15s, box-shadow .15s; }
+  .dd-btn::after { content:""; position:absolute; right:13px; top:50%; width:7px; height:7px; border-right:2px solid var(--mute); border-bottom:2px solid var(--mute); transform:translateY(-70%) rotate(45deg); transition:transform .15s; }
+  .dd-btn:hover { border-color:color-mix(in srgb,var(--brand) 45%,var(--line)); }
+  .dd-btn:focus-visible,.dd.open .dd-btn { outline:none; border-color:var(--brand); box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent); }
+  .dd.open .dd-btn::after { transform:translateY(-30%) rotate(-135deg); }
+  .dd-menu { position:absolute; z-index:30; top:calc(100% + 8px); left:0; min-width:100%; width:max-content; max-height:420px; overflow:auto; margin:0; padding:6px; list-style:none;
+    background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:0 24px 48px -16px rgba(20,20,43,.35),0 4px 12px rgba(20,20,43,.08);
+    opacity:0; transform:translateY(-6px) scale(.98); transform-origin:top left; pointer-events:none; transition:opacity .14s, transform .14s; outline:none; }
+  .dd.open .dd-menu { opacity:1; transform:none; pointer-events:auto; }
+  .dd-menu li { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:9px; font-size:14px; font-weight:500; cursor:pointer; white-space:nowrap; }
+  .dd-menu li .meta { margin-left:auto; padding-left:18px; font-size:11px; font-weight:600; color:var(--bad); }
+  .dd-menu li.active { background:var(--soft); }
+  .dd-menu li[aria-selected="true"] { background:var(--brand-soft); color:var(--brand); font-weight:700; }
+  .dd-menu li[aria-selected="true"]::after { content:"✓"; margin-left:auto; padding-left:16px; font-weight:800; }
+  .dd-sep { height:1px; background:var(--line); margin:5px 4px; padding:0!important; pointer-events:none; }
   .spacer { flex:1; }
   .quick { display:flex; gap:4px; background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:3px; height:40px; }
   .quick button,.reset { font:inherit; font-size:13px; font-weight:600; border:0; background:transparent; color:var(--mute); padding:0 12px; border-radius:8px; cursor:pointer; }
@@ -108,9 +125,11 @@
   .empty { padding:36px; text-align:center; color:var(--mute); }
 
   /* quality */
-  .quality { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .quality { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; }
   .q { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow); }
-  .q .n { font-size:26px; font-weight:700; color:var(--brand); } .q .n.zero { color:var(--mute); } .q b { display:block; font-size:13px; } .q p { margin:3px 0 0; font-size:12px; color:var(--mute); }
+  .q .n { font-size:24px; font-weight:700; color:var(--brand); } .q .n.zero { color:var(--mute); } .q b { display:block; font-size:13px; } .q p { margin:3px 0 0; font-size:12px; color:var(--mute); }
+  @media (max-width:900px) { .quality { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:560px) { .quality { grid-template-columns:repeat(2,1fr); } }
   footer { margin-top:34px; font-size:12px; color:var(--mute); text-align:center; }
 
   .fade { animation:fade .35s ease both; } @keyframes fade { from { opacity:0; transform:translateY(6px);} to { opacity:1; transform:none;} }
@@ -134,7 +153,13 @@
   </header>
 
   <section class="filters" aria-label="Filters">
-    <label class="field"><span>Service</span><div class="control chev"><select id="service"></select></div></label>
+    <div class="field"><span id="svc-label">Service</span>
+      <div class="dd" id="dd">
+        <button type="button" class="dd-btn" id="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="svc-label dd-btn">
+          <span class="dot" id="dd-dot" style="background:var(--mute)"></span><span id="dd-text">All services</span>
+        </button>
+        <ul class="dd-menu" id="dd-menu" role="listbox" aria-labelledby="svc-label" tabindex="-1"></ul>
+      </div></div>
     <label class="field"><span>From</span><input type="date" id="from"></label>
     <label class="field"><span>To</span><input type="date" id="to"></label>
     <div class="field"><span>Quick range</span>
@@ -148,6 +173,9 @@
 
   <h2>What needs attention</h2>
   <div class="alerts" id="alerts"></div>
+
+  <h2>Data quality <span class="pill">what was fixed before you saw the numbers</span></h2>
+  <div class="quality" id="quality"></div>
 
   <h2>Headline numbers <span class="pill" id="scope">all services</span></h2>
   <div class="kpis" id="kpis"></div>
@@ -169,8 +197,6 @@
     </table>
   </div>
 
-  <h2>Data quality <span class="pill">what was fixed before you saw the numbers</span></h2>
-  <div class="quality" id="quality"></div>
   <footer>Numbers come from <code>data/service-usage.json</code> after cleaning · p95 is a request-weighted average of daily p95s.</footer>
 </main>
 
@@ -202,11 +228,9 @@ async function load() {
 
 function render() {
   const d = data, m = d.meta;
-  if (!$('service').options.length) {
-    $('service').innerHTML = '<option value="">All services</option>' + m.services.map((s) => `<option>${s}</option>`).join('');
-    $('from').min = $('to').min = m.from; $('from').max = $('to').max = m.to;
-  }
-  $('service').value = state.service; $('from').value = state.from; $('to').value = state.to;
+  if (!$('from').min) { $('from').min = $('to').min = m.from; $('from').max = $('to').max = m.to; }
+  buildDropdown();
+  $('from').value = state.from; $('to').value = state.to;
   $('range').textContent = `${m.from} → ${m.to}`;
   $('scope').textContent = state.service || 'all services';
   renderAlerts(); renderKpis(); drawChart(); renderTable(); renderQuality();
@@ -319,7 +343,39 @@ const setRange = (days) => {
   load();
 };
 const customRange = () => document.querySelectorAll('#quick button').forEach((b) => b.classList.remove('on'));
-$('service').onchange = (e) => { state.service = e.target.value; load(); };
+/* custom service dropdown (keyboard: arrows, Enter, Esc, type-ahead) */
+const dd = $('dd'), menu = $('dd-menu');
+let ddIdx = -1;
+function buildDropdown() {
+  const worse = new Set(data.services.filter((s) => s.trend.status === 'worsening').map((s) => s.service));
+  const opts = [{ v: '', label: 'All services', color: 'var(--mute)' }, ...data.meta.services.map((s, i) => ({ v: s, label: s, color: PALETTE[i % 8], worse: worse.has(s) }))];
+  menu.innerHTML = opts.map((o, i) => `<li role="option" id="opt${i}" data-v="${o.v}" aria-selected="${o.v === state.service}">
+    <span class="dot" style="background:${o.color}"></span>${o.label}${o.worse ? '<span class="meta">▲ worsening</span>' : ''}</li>${i === 0 ? '<li class="dd-sep" role="separator"></li>' : ''}`).join('');
+  const cur = opts.find((o) => o.v === state.service) || opts[0];
+  $('dd-text').textContent = cur.label; $('dd-dot').style.background = cur.color;
+}
+const items = () => [...menu.querySelectorAll('li[role=option]')];
+function setActive(i) {
+  const li = items(); ddIdx = Math.max(0, Math.min(li.length - 1, i));
+  li.forEach((x, j) => x.classList.toggle('active', j === ddIdx));
+  li[ddIdx].scrollIntoView({ block: 'nearest' }); menu.setAttribute('aria-activedescendant', li[ddIdx].id);
+}
+function openDD() { dd.classList.add('open'); $('dd-btn').setAttribute('aria-expanded', 'true'); setActive(items().findIndex((x) => x.dataset.v === state.service)); menu.focus({ preventScroll: true }); }
+function closeDD(refocus) { dd.classList.remove('open'); $('dd-btn').setAttribute('aria-expanded', 'false'); if (refocus) $('dd-btn').focus(); }
+function pick(v) { closeDD(true); if (v !== state.service) { state.service = v; load(); } }
+$('dd-btn').onclick = () => (dd.classList.contains('open') ? closeDD() : openDD());
+menu.onclick = (e) => { const li = e.target.closest('li[role=option]'); if (li) pick(li.dataset.v); };
+menu.onmousemove = (e) => { const li = e.target.closest('li[role=option]'); if (li) setActive(items().indexOf(li)); };
+menu.onkeydown = (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); setActive(ddIdx + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(ddIdx - 1); }
+  else if (e.key === 'Home') { e.preventDefault(); setActive(0); } else if (e.key === 'End') { e.preventDefault(); setActive(99); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(items()[ddIdx].dataset.v); }
+  else if (e.key === 'Escape' || e.key === 'Tab') closeDD(e.key === 'Escape');
+  else if (e.key.length === 1) { const i = items().findIndex((x) => x.textContent.trim().toLowerCase().startsWith(e.key.toLowerCase())); if (i >= 0) setActive(i); }
+};
+$('dd-btn').onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openDD(); } };
+document.addEventListener('mousedown', (e) => { if (!dd.contains(e.target)) closeDD(); });
 $('from').onchange = (e) => { state.from = e.target.value; customRange(); load(); };
 $('to').onchange = (e) => { state.to = e.target.value; customRange(); load(); };
 $('quick').onclick = (e) => e.target.dataset.d !== undefined && setRange(+e.target.dataset.d);
