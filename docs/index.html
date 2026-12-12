@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service usage · morning view</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Cpath d='M7 21l6-7 5 4 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg:#f4f5fa; --bg2:#eceefb; --card:#ffffff; --ink:#14142b; --mute:#6a6d85; --line:#e6e8f2; --soft:#f6f7fc;
+    --brand:#4f46e5; --brand2:#7c3aed; --brand-soft:#eef0ff;
+    --bad:#dc2626; --bad-soft:#fef0f0; --warn:#d97706; --warn-soft:#fff7e6; --ok:#059669; --ok-soft:#e8f8f1;
+    --shadow:0 1px 2px rgba(20,20,43,.04),0 8px 24px -12px rgba(20,20,43,.12);
+    --radius:16px;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0c0d1a; --bg2:#14152b; --card:#15162b; --ink:#eceefc; --mute:#9396b3; --line:#262847; --soft:#1b1d38;
+    --brand:#818cf8; --brand2:#a78bfa; --brand-soft:#23254a;
+    --bad:#f87171; --bad-soft:#341a22; --warn:#fbbf24; --warn-soft:#352a14; --ok:#34d399; --ok-soft:#12302a;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.6);
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font:15px/1.55 Inter,"Segoe UI",system-ui,-apple-system,sans-serif; color:var(--ink);
+    background:radial-gradient(1200px 500px at 85% -10%,var(--bg2),transparent 60%),var(--bg); min-height:100vh; -webkit-font-smoothing:antialiased; }
+  main { max-width:1120px; margin:0 auto; padding:0 20px 56px; }
+  .num { font-variant-numeric:tabular-nums; }
+
+  /* top bar */
+  header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:22px 0 8px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .logo { width:40px; height:40px; border-radius:12px; display:grid; place-items:center; color:#fff;
+    background:linear-gradient(135deg,var(--brand),var(--brand2)); box-shadow:0 8px 20px -8px var(--brand); }
+  h1 { font-size:20px; line-height:1.2; margin:0; letter-spacing:-.01em; }
+  .sub { font-size:13px; color:var(--mute); }
+  .head-right { display:flex; align-items:center; gap:10px; }
+  .chip { font-size:12px; padding:6px 12px; border-radius:99px; background:var(--card); border:1px solid var(--line); color:var(--mute); box-shadow:var(--shadow); }
+  .icon-btn { width:36px; height:36px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; display:grid; place-items:center; box-shadow:var(--shadow); }
+  .icon-btn:hover { border-color:var(--brand); }
+
+  /* filters */
+  .filters { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; background:var(--card); border:1px solid var(--line);
+    border-radius:var(--radius); padding:14px 16px; margin:14px 0 8px; box-shadow:var(--shadow); }
+  .field { display:flex; flex-direction:column; gap:5px; min-width:0; }
+  .field > span { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--mute); }
+  .control { position:relative; display:flex; align-items:center; }
+  .control svg { position:absolute; left:11px; pointer-events:none; color:var(--mute); }
+  .control.chev::after { content:""; position:absolute; right:12px; width:7px; height:7px; border-right:2px solid var(--mute); border-bottom:2px solid var(--mute); transform:rotate(45deg) translateY(-2px); pointer-events:none; }
+  select,input { font:inherit; font-size:14px; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:9px 12px; height:40px; outline:none; transition:border-color .15s, box-shadow .15s; width:100%; }
+  select { appearance:none; -webkit-appearance:none; padding-right:32px; min-width:170px; cursor:pointer; font-weight:500; }
+  input[type=search] { padding-left:34px; min-width:190px; }
+  input[type=date] { min-width:150px; color-scheme:light; } :root[data-theme="dark"] input[type=date] { color-scheme:dark; }
+  select:hover,input:hover { border-color:color-mix(in srgb,var(--brand) 45%,var(--line)); }
+  select:focus,input:focus { border-color:var(--brand); box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent); }
+  /* custom dropdown */
+  .dd { position:relative; min-width:200px; }
+  .dd-btn { width:100%; height:40px; display:flex; align-items:center; gap:10px; text-align:left; font:inherit; font-size:14px; font-weight:600; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:0 34px 0 12px; cursor:pointer; position:relative; transition:border-color .15s, box-shadow .15s; }
+  .dd-btn::after { content:""; position:absolute; right:13px; top:50%; width:7px; height:7px; border-right:2px solid var(--mute); border-bottom:2px solid var(--mute); transform:translateY(-70%) rotate(45deg); transition:transform .15s; }
+  .dd-btn:hover { border-color:color-mix(in srgb,var(--brand) 45%,var(--line)); }
+  .dd-btn:focus-visible,.dd.open .dd-btn { outline:none; border-color:var(--brand); box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent); }
+  .dd.open .dd-btn::after { transform:translateY(-30%) rotate(-135deg); }
+  .dd-menu { position:absolute; z-index:30; top:calc(100% + 8px); left:0; min-width:100%; width:max-content; max-height:420px; overflow:auto; margin:0; padding:6px; list-style:none;
+    background:var(--card); border:1px solid var(--line); border-radius:14px; box-shadow:0 24px 48px -16px rgba(20,20,43,.35),0 4px 12px rgba(20,20,43,.08);
+    opacity:0; transform:translateY(-6px) scale(.98); transform-origin:top left; pointer-events:none; transition:opacity .14s, transform .14s; outline:none; }
+  .dd.open .dd-menu { opacity:1; transform:none; pointer-events:auto; }
+  .dd-menu li { display:flex; align-items:center; gap:10px; padding:9px 12px; border-radius:9px; font-size:14px; font-weight:500; cursor:pointer; white-space:nowrap; }
+  .dd-menu li .meta { margin-left:auto; padding-left:18px; font-size:11px; font-weight:600; color:var(--bad); }
+  .dd-menu li.active { background:var(--soft); }
+  .dd-menu li[aria-selected="true"] { background:var(--brand-soft); color:var(--brand); font-weight:700; }
+  .dd-menu li[aria-selected="true"]::after { content:"✓"; margin-left:auto; padding-left:16px; font-weight:800; }
+  .dd-sep { height:1px; background:var(--line); margin:5px 4px; padding:0!important; pointer-events:none; }
+  /* custom date picker */
+  .dp { position:relative; min-width:158px; }
+  .dp-btn { width:100%; height:40px; display:flex; align-items:center; gap:9px; font:inherit; font-size:14px; font-weight:600; color:var(--ink); background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:0 12px; cursor:pointer; transition:border-color .15s, box-shadow .15s; text-align:left; }
+  .dp-btn svg { color:var(--mute); flex:none; } .dp-btn .ph { color:var(--mute); font-weight:500; }
+  .dp-btn:hover { border-color:color-mix(in srgb,var(--brand) 45%,var(--line)); }
+  .dp-btn:focus-visible,.dp.open .dp-btn { outline:none; border-color:var(--brand); box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 18%,transparent); }
+  .dp.set .dp-btn svg { color:var(--brand); }
+  .dp-pop { position:absolute; z-index:30; top:calc(100% + 8px); left:0; width:286px; padding:14px; background:var(--card); border:1px solid var(--line); border-radius:16px;
+    box-shadow:0 24px 48px -16px rgba(20,20,43,.35),0 4px 12px rgba(20,20,43,.08); opacity:0; transform:translateY(-6px) scale(.98); transform-origin:top left; pointer-events:none; transition:opacity .14s, transform .14s; }
+  .dp.open .dp-pop { opacity:1; transform:none; pointer-events:auto; }
+  .dp-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .dp-head b { font-size:14px; }
+  .dp-nav { width:30px; height:30px; border-radius:8px; border:1px solid var(--line); background:var(--soft); color:var(--ink); cursor:pointer; display:grid; place-items:center; font-size:16px; }
+  .dp-nav:hover:not(:disabled) { border-color:var(--brand); color:var(--brand); } .dp-nav:disabled { opacity:.35; cursor:default; }
+  .dp-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; }
+  .dp-grid .dow { font-size:11px; font-weight:700; color:var(--mute); padding:4px 0 6px; text-transform:uppercase; letter-spacing:.04em; }
+  .dp-grid button { height:34px; border:0; border-radius:9px; background:transparent; color:var(--ink); font:inherit; font-size:13px; font-weight:500; cursor:pointer; }
+  .dp-grid button:hover:not(:disabled):not(.sel) { background:var(--brand-soft); color:var(--brand); }
+  .dp-grid button:disabled { color:var(--mute); opacity:.35; cursor:default; }
+  .dp-grid button.inr { background:var(--brand-soft); border-radius:4px; }
+  .dp-grid button.edge { box-shadow:inset 0 0 0 1.5px var(--brand); }
+  .dp-grid button.sel { background:linear-gradient(135deg,var(--brand),var(--brand2)); color:#fff; font-weight:700; box-shadow:0 6px 14px -6px var(--brand); }
+  .dp-foot { display:flex; justify-content:space-between; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+  .dp-foot button { font:inherit; font-size:13px; font-weight:600; background:none; border:0; color:var(--brand); cursor:pointer; padding:4px 6px; border-radius:6px; } .dp-foot button:hover { background:var(--brand-soft); }
+  .spacer { flex:1; }
+  .quick { display:flex; gap:4px; background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:3px; height:40px; }
+  .quick button,.reset { font:inherit; font-size:13px; font-weight:600; border:0; background:transparent; color:var(--mute); padding:0 12px; border-radius:8px; cursor:pointer; }
+  .quick button:hover { color:var(--ink); } .quick button.on { background:var(--card); color:var(--brand); box-shadow:var(--shadow); }
+  .reset { height:40px; border:1px solid var(--line); border-radius:10px; background:var(--card); } .reset:hover { color:var(--bad); border-color:var(--bad); }
+
+  h2 { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:var(--mute); margin:30px 0 12px; display:flex; align-items:center; gap:8px; }
+  h2 .pill { font-size:11px; letter-spacing:0; text-transform:none; font-weight:600; background:var(--brand-soft); color:var(--brand); padding:2px 10px; border-radius:99px; }
+
+  /* alerts */
+  .alerts { display:grid; gap:10px; }
+  .alert { display:flex; gap:14px; align-items:flex-start; padding:14px 16px; border-radius:14px; border:1px solid var(--line); background:var(--card); box-shadow:var(--shadow); }
+  .alert .ico { flex:none; width:34px; height:34px; border-radius:10px; display:grid; place-items:center; }
+  .alert b { display:block; font-size:14px; } .alert p { margin:2px 0 0; font-size:13px; color:var(--mute); }
+  .alert.bad { background:var(--bad-soft); border-color:color-mix(in srgb,var(--bad) 30%,var(--line)); } .alert.bad .ico { background:var(--bad); color:#fff; }
+  .alert.info .ico { background:var(--brand-soft); color:var(--brand); } .alert.note .ico { background:var(--warn-soft); color:var(--warn); }
+  .alert .go { margin-left:auto; align-self:center; font:inherit; font-size:13px; font-weight:600; color:var(--bad); background:transparent; border:1px solid color-mix(in srgb,var(--bad) 40%,transparent); border-radius:8px; padding:6px 12px; cursor:pointer; white-space:nowrap; }
+  .alert .go:hover { background:var(--bad); color:#fff; }
+
+  /* KPI cards */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px 12px; box-shadow:var(--shadow); position:relative; overflow:hidden; transition:transform .15s; }
+  .kpi:hover { transform:translateY(-2px); }
+  .kpi .top { display:flex; align-items:center; justify-content:space-between; color:var(--mute); font-size:13px; font-weight:500; }
+  .kpi .ic { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; background:var(--brand-soft); color:var(--brand); }
+  .kpi .val { font-size:30px; font-weight:700; letter-spacing:-.02em; margin:8px 0 2px; }
+  .kpi .val small { font-size:15px; font-weight:600; color:var(--mute); margin-left:3px; }
+  .kpi .hint { font-size:12px; color:var(--mute); }
+  .kpi svg.spark { width:100%; height:38px; margin-top:8px; display:block; }
+
+  /* chart */
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; }
+  .chart-wrap { position:relative; }
+  #chart { width:100%; height:auto; display:block; }
+  .tip { position:absolute; pointer-events:none; background:var(--ink); color:var(--card); font-size:12px; padding:8px 11px; border-radius:10px; transform:translate(-50%,-110%); white-space:nowrap; opacity:0; transition:opacity .1s; box-shadow:0 10px 24px -8px rgba(0,0,0,.4); }
+  .tip b { display:block; font-size:13px; } .tip.show { opacity:1; }
+  .legend { display:flex; gap:16px; font-size:12px; color:var(--mute); margin-bottom:6px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+
+  /* table */
+  .table-wrap { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); overflow:auto; }
+  table { width:100%; border-collapse:collapse; min-width:720px; }
+  th { text-align:right; font-size:11px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--mute); padding:12px 16px; background:var(--soft); border-bottom:1px solid var(--line); cursor:pointer; user-select:none; white-space:nowrap; }
+  th:first-child,td:first-child { text-align:left; } th:hover { color:var(--ink); } th.sorted { color:var(--brand); }
+  td { text-align:right; padding:13px 16px; border-bottom:1px solid var(--line); font-size:14px; }
+  tbody tr:last-child td { border-bottom:0; } tbody tr { cursor:pointer; transition:background .12s; } tbody tr:hover { background:var(--soft); }
+  tbody tr.sel { background:var(--brand-soft); box-shadow:inset 3px 0 0 var(--brand); }
+  .svc { display:flex; align-items:center; gap:10px; font-weight:600; }
+  .dot { width:10px; height:10px; border-radius:50%; }
+  .barcell { display:flex; align-items:center; justify-content:flex-end; gap:10px; }
+  .bar { width:70px; height:6px; border-radius:99px; background:var(--line); overflow:hidden; } .bar i { display:block; height:100%; border-radius:99px; }
+  .badge { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; padding:4px 10px; border-radius:99px; }
+  .badge.worsening { background:var(--bad-soft); color:var(--bad); } .badge.stable { background:var(--ok-soft); color:var(--ok); } .badge.insufficient_data { background:var(--soft); color:var(--mute); border:1px solid var(--line); }
+  .empty { padding:36px; text-align:center; color:var(--mute); }
+
+  /* quality */
+  .quality { display:grid; grid-template-columns:repeat(6,1fr); gap:12px; }
+  .q { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow:var(--shadow); }
+  .q .n { font-size:24px; font-weight:700; color:var(--brand); } .q .n.zero { color:var(--mute); } .q b { display:block; font-size:13px; } .q p { margin:3px 0 0; font-size:12px; color:var(--mute); }
+  @media (max-width:900px) { .quality { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:560px) { .quality { grid-template-columns:repeat(2,1fr); } }
+  footer { margin-top:34px; font-size:12px; color:var(--mute); text-align:center; }
+
+  .fade { animation:fade .35s ease both; } @keyframes fade { from { opacity:0; transform:translateY(6px);} to { opacity:1; transform:none;} }
+  @media (max-width:640px) { .spacer { display:none; } .field, .quick { flex:1 1 100%; } select,input { min-width:0!important; } .kpi .val { font-size:26px; } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none!important; transition:none!important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-7 5 4 7-9"/></svg></div>
+      <div><h1>Service usage</h1><div class="sub">Your morning view · what changed, what costs, what to fix</div></div>
+    </div>
+    <div class="head-right">
+      <span class="chip" id="range">Loading…</span>
+      <button class="icon-btn" id="theme" title="Toggle dark mode" aria-label="Toggle dark mode">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="filters" aria-label="Filters">
+    <div class="field"><span id="svc-label">Service</span>
+      <div class="dd" id="dd">
+        <button type="button" class="dd-btn" id="dd-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="svc-label dd-btn">
+          <span class="dot" id="dd-dot" style="background:var(--mute)"></span><span id="dd-text">All services</span>
+        </button>
+        <ul class="dd-menu" id="dd-menu" role="listbox" aria-labelledby="svc-label" tabindex="-1"></ul>
+      </div></div>
+    <div class="field"><span>From</span><div class="dp" id="dp-from"></div></div>
+    <div class="field"><span>To</span><div class="dp" id="dp-to"></div></div>
+    <div class="field"><span>Quick range</span>
+      <div class="quick" id="quick"><button data-d="7">7d</button><button data-d="14">14d</button><button data-d="0" class="on">All</button></div></div>
+    <div class="spacer"></div>
+    <label class="field"><span>Search services</span><div class="control">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="q" placeholder="e.g. payments"></div></label>
+    <button class="reset" id="reset">Reset</button>
+  </section>
+
+  <h2>What needs attention</h2>
+  <div class="alerts" id="alerts"></div>
+
+  <h2>Data quality <span class="pill">what was fixed before you saw the numbers</span></h2>
+  <div class="quality" id="quality"></div>
+
+  <h2>Headline numbers <span class="pill" id="scope">all services</span></h2>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Error rate by day</h2>
+  <div class="panel">
+    <div class="legend"><span><i style="background:var(--brand)"></i>Error rate (%)</span><span><i style="background:var(--bad)"></i>Spike above 2×</span></div>
+    <div class="chart-wrap"><svg id="chart" viewBox="0 0 900 280" role="img" aria-label="Daily error rate"></svg><div class="tip" id="tip"></div></div>
+  </div>
+
+  <h2>Services <span class="pill">click a row to focus · click a header to sort</span></h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th data-k="service">Service</th><th data-k="requests">Requests</th><th data-k="error_rate_pct">Error rate</th>
+        <th data-k="p95_ms">p95 latency</th><th data-k="cost_usd">Cost</th><th data-k="trend">7-day trend</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <footer>Numbers come from <code>data/service-usage.json</code> after cleaning · p95 is a request-weighted average of daily p95s.</footer>
+</main>
+
+<script>
+window.__mods = {};
+window.__mods['./clean'] = (function(){var module={exports:{}};var require=function(n){return window.__mods[n]};'use strict';
+// Turns raw rows into trustworthy rows and reports every fix, so nothing is silently changed.
+
+const NUM_FIELDS = ['requests', 'errors', 'p95_ms', 'cost_usd'];
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+
+function cleanRows(raw) {
+  const issues = { service_name_normalised: 0, duplicates_removed: 0, p95_missing: 0, cost_invalid: 0, rows_dropped: 0, missing_days: [] };
+  const seen = new Set();
+  const rows = [];
+
+  for (const r of raw) {
+    const service = String(r.service ?? '').trim().toLowerCase();
+    if (!service || !/^\d{4}-\d{2}-\d{2}$/.test(String(r.date))) { issues.rows_dropped++; continue; }
+    if (service !== r.service) issues.service_name_normalised++;
+
+    const row = { date: r.date, service, region: r.region ?? null };
+    for (const f of NUM_FIELDS) row[f] = isNum(r[f]) && r[f] >= 0 ? r[f] : null;
+
+    // requests/errors are the backbone of every metric: drop the row if they are unusable.
+    if (row.requests === null || row.errors === null || row.errors > row.requests) { issues.rows_dropped++; continue; }
+    if (row.p95_ms === null) issues.p95_missing++;      // kept: volume/error data is still valid
+    if (row.cost_usd === null) issues.cost_invalid++;   // kept: a negative cost is not a real charge
+
+    const key = row.date + '|' + service;
+    if (seen.has(key)) { issues.duplicates_removed++; continue; }
+    seen.add(key);
+    rows.push(row);
+  }
+
+  // Report days where a service has no row inside the overall date span (gaps are not filled).
+  const dates = [...new Set(rows.map((r) => r.date))].sort();
+  if (dates.length) {
+    const all = [];
+    for (let t = Date.parse(dates[0]); t <= Date.parse(dates[dates.length - 1]); t += 864e5) all.push(new Date(t).toISOString().slice(0, 10));
+    for (const s of new Set(rows.map((r) => r.service))) {
+      const have = new Set(rows.filter((r) => r.service === s).map((r) => r.date));
+      for (const d of all) if (!have.has(d)) issues.missing_days.push({ service: s, date: d });
+    }
+  }
+  return { rows, issues };
+}
+
+module.exports = { cleanRows };
+
+return module.exports})();
+window.__mods['./metrics'] = (function(){var module={exports:{}};var require=function(n){return window.__mods[n]};'use strict';
+
+const round = (n, p = 2) => (n === null ? null : Math.round(n * 10 ** p) / 10 ** p);
+
+function aggregate(rows) {
+  const requests = rows.reduce((a, r) => a + r.requests, 0);
+  const errors = rows.reduce((a, r) => a + r.errors, 0);
+  const cost = rows.reduce((a, r) => a + (r.cost_usd ?? 0), 0);
+  const lat = rows.filter((r) => r.p95_ms !== null);
+  const latReq = lat.reduce((a, r) => a + r.requests, 0);
+  // Request-weighted average of daily p95 (approximation: true p95 can't be rebuilt from daily p95s).
+  const p95 = latReq ? lat.reduce((a, r) => a + r.p95_ms * r.requests, 0) / latReq : null;
+  return {
+    requests, errors, cost_usd: round(cost),
+    error_rate_pct: requests ? round((errors / requests) * 100, 3) : null,
+    p95_ms: round(p95, 0),
+  };
+}
+
+// Error rate of the last 7 days in range vs the 7 before. Flags only clear, material worsening.
+function trend(rows) {
+  const dates = [...new Set(rows.map((r) => r.date))].sort();
+  if (dates.length < 14) return { status: 'insufficient_data' };
+  const last = new Set(dates.slice(-7)), prev = new Set(dates.slice(-14, -7));
+  const a = aggregate(rows.filter((r) => prev.has(r.date))).error_rate_pct;
+  const b = aggregate(rows.filter((r) => last.has(r.date))).error_rate_pct;
+  const worsening = b >= a * 1.5 && b - a >= 0.3;
+  return { status: worsening ? 'worsening' : 'stable', prev_error_rate_pct: a, last_error_rate_pct: b };
+}
+
+function summarise(rows, { service, from, to } = {}) {
+  let r = rows;
+  if (from) r = r.filter((x) => x.date >= from);
+  if (to) r = r.filter((x) => x.date <= to);
+  const inRange = r;                       // the service table + insights ignore the service filter, so you can compare
+  if (service) r = r.filter((x) => x.service === service);
+
+  const services = [...new Set(inRange.map((x) => x.service))].sort().map((s) => {
+    const sr = inRange.filter((x) => x.service === s);
+    return { service: s, ...aggregate(sr), trend: trend(sr) };
+  });
+
+  const byDate = new Map();
+  for (const x of r) { if (!byDate.has(x.date)) byDate.set(x.date, []); byDate.get(x.date).push(x); }
+  const daily = [...byDate.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, rs]) => ({ date, ...aggregate(rs) }));
+
+  const insights = services.filter((s) => s.trend.status === 'worsening').map((s) =>
+    `${s.service} error rate rose from ${s.trend.prev_error_rate_pct}% to ${s.trend.last_error_rate_pct}% over the last 7 days.`);
+  const costliest = [...services].sort((a, b) => b.cost_usd - a.cost_usd)[0];
+  if (costliest) insights.push(`${costliest.service} is the biggest cost: $${costliest.cost_usd} in this period.`);
+
+  return { kpis: aggregate(r), services, daily, insights };
+}
+
+module.exports = { aggregate, trend, summarise };
+
+return module.exports})();
+(function () {
+  var raw = [
+  {"date":"2026-10-01","service":"auth-api","region":"ap-south-1","requests":179502,"errors":263,"p95_ms":89,"cost_usd":39.13},
+  {"date":"2026-10-01","service":"payments-api","region":"ap-south-1","requests":96720,"errors":434,"p95_ms":193,"cost_usd":98.34},
+  {"date":"2026-10-01","service":"search","region":"ap-southeast-1","requests":283862,"errors":2192,"p95_ms":225,"cost_usd":136.74},
+  {"date":"2026-10-01","service":"notifications","region":"ap-south-1","requests":371558,"errors":1097,"p95_ms":62,"cost_usd":32.34},
+  {"date":"2026-10-01","service":"reports","region":"eu-west-1","requests":11071,"errors":131,"p95_ms":1020,"cost_usd":48.59},
+  {"date":"2026-10-01","service":"media-resize","region":"us-east-1","requests":57844,"errors":540,"p95_ms":389,"cost_usd":76.48},
+  {"date":"2026-10-01","service":"web-gateway","region":"ap-south-1","requests":620311,"errors":483,"p95_ms":42,"cost_usd":150.13},
+  {"date":"2026-10-01","service":"ledger","region":"ap-south-1","requests":63082,"errors":152,"p95_ms":157,"cost_usd":54.83},
+  {"date":"2026-10-02","service":"auth-api","region":"ap-south-1","requests":181766,"errors":406,"p95_ms":106,"cost_usd":39.39},
+  {"date":"2026-10-02","service":"payments-api","region":"ap-south-1","requests":91644,"errors":393,"p95_ms":172,"cost_usd":93.34},
+  {"date":"2026-10-02","service":"search","region":"ap-southeast-1","requests":248392,"errors":1837,"p95_ms":272,"cost_usd":126.41},
+  {"date":"2026-10-02","service":"notifications","region":"ap-south-1","requests":432164,"errors":1121,"p95_ms":61,"cost_usd":38.41},
+  {"date":"2026-10-02","service":"reports","region":"eu-west-1","requests":12268,"errors":137,"p95_ms":961,"cost_usd":56.24},
+  {"date":"2026-10-02","service":"media-resize","region":"us-east-1","requests":58711,"errors":606,"p95_ms":404,"cost_usd":77.57},
+  {"date":"2026-10-02","service":"web-gateway","region":"ap-south-1","requests":588223,"errors":708,"p95_ms":44,"cost_usd":147.38},
+  {"date":"2026-10-02","service":"ledger","region":"ap-south-1","requests":65822,"errors":94,"p95_ms":151,"cost_usd":60.45},
+  {"date":"2026-10-03","service":"auth-api","region":"ap-south-1","requests":98257,"errors":179,"p95_ms":98,"cost_usd":23.01},
+  {"date":"2026-10-03","service":"payments-api","region":"ap-south-1","requests":55714,"errors":182,"p95_ms":164,"cost_usd":53.75},
+  {"date":"2026-10-03","service":"search","region":"ap-southeast-1","requests":142813,"errors":772,"p95_ms":238,"cost_usd":73.61},
+  {"date":"2026-10-03","service":"notifications","region":"ap-south-1","requests":228022,"errors":702,"p95_ms":68,"cost_usd":19.93},
+  {"date":"2026-10-03","service":"reports","region":"eu-west-1","requests":6626,"errors":52,"p95_ms":996,"cost_usd":30.69},
+  {"date":"2026-10-03","service":"media-resize","region":"us-east-1","requests":32842,"errors":251,"p95_ms":398,"cost_usd":46.56},
+  {"date":"2026-10-03","service":"web-gateway","region":"ap-south-1","requests":388812,"errors":456,"p95_ms":48,"cost_usd":95.92},
+  {"date":"2026-10-03","service":"ledger","region":"ap-south-1","requests":45653,"errors":109,"p95_ms":163,"cost_usd":38.53},
+  {"date":"2026-10-04","service":"auth-api","region":"ap-south-1","requests":98604,"errors":227,"p95_ms":96,"cost_usd":23.57},
+  {"date":"2026-10-04","service":"payments-api","region":"ap-south-1","requests":54341,"errors":157,"p95_ms":166,"cost_usd":50.66},
+  {"date":"2026-10-04","service":"search","region":"ap-southeast-1","requests":170818,"errors":1330,"p95_ms":227,"cost_usd":88.66},
+  {"date":"2026-10-04","service":"notifications","region":"ap-south-1","requests":227690,"errors":751,"p95_ms":68,"cost_usd":20.47},
+  {"date":"2026-10-04","service":"reports","region":"eu-west-1","requests":7711,"errors":73,"p95_ms":960,"cost_usd":33.96},
+  {"date":"2026-10-04","service":"media-resize","region":"us-east-1","requests":32677,"errors":321,"p95_ms":379,"cost_usd":45.94},
+  {"date":"2026-10-04","service":"web-gateway","region":"ap-south-1","requests":335464,"errors":324,"p95_ms":44,"cost_usd":83.06},
+  {"date":"2026-10-04","service":"ledger","region":"ap-south-1","requests":44773,"errors":65,"p95_ms":170,"cost_usd":40.05},
+  {"date":"2026-10-05","service":"auth-api","region":"ap-south-1","requests":182415,"errors":295,"p95_ms":94,"cost_usd":43.52},
+  {"date":"2026-10-05","service":"payments-api","region":"ap-south-1","requests":95522,"errors":406,"p95_ms":167,"cost_usd":94.84},
+  {"date":"2026-10-05","service":"search","region":"ap-southeast-1","requests":284678,"errors":1832,"p95_ms":221,"cost_usd":141.67},
+  {"date":"2026-10-05","service":"notifications","region":"ap-south-1","requests":406059,"errors":1115,"p95_ms":64,"cost_usd":36.57},
+  {"date":"2026-10-05","service":"reports","region":"eu-west-1","requests":10894,"errors":97,"p95_ms":1030,"cost_usd":49.49},
+  {"date":"2026-10-05","service":"media-resize","region":"us-east-1","requests":56975,"errors":584,"p95_ms":null,"cost_usd":76.88},
+  {"date":"2026-10-05","service":"web-gateway","region":"ap-south-1","requests":625322,"errors":565,"p95_ms":42,"cost_usd":156.97},
+  {"date":"2026-10-05","service":"ledger","region":"ap-south-1","requests":65125,"errors":155,"p95_ms":158,"cost_usd":59.69},
+  {"date":"2026-10-06","service":"auth-api","region":"ap-south-1","requests":176966,"errors":359,"p95_ms":100,"cost_usd":41.26},
+  {"date":"2026-10-06","service":"payments-api","region":"ap-south-1","requests":84991,"errors":271,"p95_ms":190,"cost_usd":86.55},
+  {"date":"2026-10-06","service":"search","region":"ap-southeast-1","requests":258539,"errors":1124,"p95_ms":265,"cost_usd":126.51},
+  {"date":"2026-10-06","service":"notifications","region":"ap-south-1","requests":406570,"errors":1341,"p95_ms":65,"cost_usd":34.84},
+  {"date":"2026-10-06","service":"reports","region":"eu-west-1","requests":12502,"errors":110,"p95_ms":826,"cost_usd":58.16},
+  {"date":"2026-10-06","service":"media-resize","region":"us-east-1","requests":51912,"errors":321,"p95_ms":436,"cost_usd":74.96},
+  {"date":"2026-10-06","service":"web-gateway","region":"ap-south-1","requests":578941,"errors":441,"p95_ms":42,"cost_usd":136.36},
+  {"date":"2026-10-06","service":"ledger","region":"ap-south-1","requests":74278,"errors":157,"p95_ms":160,"cost_usd":65.73},
+  {"date":"2026-10-07","service":"auth-api","region":"ap-south-1","requests":175030,"errors":292,"p95_ms":109,"cost_usd":37.92},
+  {"date":"2026-10-07","service":"payments-api","region":"ap-south-1","requests":92781,"errors":442,"p95_ms":201,"cost_usd":90.35},
+  {"date":"2026-10-07","service":"search","region":"ap-southeast-1","requests":247163,"errors":1185,"p95_ms":223,"cost_usd":121.68},
+  {"date":"2026-10-07","service":"notifications","region":"ap-south-1","requests":379075,"errors":1450,"p95_ms":66,"cost_usd":33.05},
+  {"date":"2026-10-07","service":"reports","region":"eu-west-1","requests":12746,"errors":114,"p95_ms":980,"cost_usd":59.34},
+  {"date":"2026-10-07","service":"media-resize","region":"us-east-1","requests":52454,"errors":446,"p95_ms":410,"cost_usd":69.56},
+  {"date":"2026-10-07","service":"web-gateway","region":"ap-south-1","requests":572679,"errors":549,"p95_ms":45,"cost_usd":133.42},
+  {"date":"2026-10-07","service":"ledger","region":"ap-south-1","requests":67722,"errors":108,"p95_ms":143,"cost_usd":61.15},
+  {"date":"2026-10-08","service":"auth-api","region":"ap-south-1","requests":163712,"errors":291,"p95_ms":104,"cost_usd":36.28},
+  {"date":"2026-10-08","service":"payments-api","region":"ap-south-1","requests":83227,"errors":333,"p95_ms":202,"cost_usd":84.5},
+  {"date":"2026-10-08","service":"search","region":"ap-southeast-1","requests":259750,"errors":2008,"p95_ms":261,"cost_usd":133.76},
+  {"date":"2026-10-08","service":"notifications","region":"ap-south-1","requests":372879,"errors":1412,"p95_ms":68,"cost_usd":34.1},
+  {"date":"2026-10-08","service":"reports","region":"eu-west-1","requests":11237,"errors":144,"p95_ms":893,"cost_usd":48.79},
+  {"date":"2026-10-08","service":"media-resize","region":"us-east-1","requests":51329,"errors":415,"p95_ms":379,"cost_usd":67.58},
+  {"date":"2026-10-08","service":"web-gateway","region":"ap-south-1","requests":559688,"errors":424,"p95_ms":50,"cost_usd":129.69},
+  {"date":"2026-10-08","service":"ledger","region":"ap-south-1","requests":76071,"errors":166,"p95_ms":162,"cost_usd":64.58},
+  {"date":"2026-10-09","service":"auth-api","region":"ap-south-1","requests":162174,"errors":306,"p95_ms":106,"cost_usd":37.01},
+  {"date":"2026-10-09","service":"payments-api","region":"ap-south-1","requests":95197,"errors":488,"p95_ms":183,"cost_usd":95.26},
+  {"date":"2026-10-09","service":"search","region":"ap-southeast-1","requests":273809,"errors":1695,"p95_ms":248,"cost_usd":-130.28},
+  {"date":"2026-10-09","service":"notifications","region":"ap-south-1","requests":408539,"errors":1319,"p95_ms":61,"cost_usd":37.01},
+  {"date":"2026-10-09","service":"reports","region":"eu-west-1","requests":12120,"errors":113,"p95_ms":982,"cost_usd":57.17},
+  {"date":"2026-10-09","service":"media-resize","region":"us-east-1","requests":53815,"errors":503,"p95_ms":440,"cost_usd":70.78},
+  {"date":"2026-10-09","service":"web-gateway","region":"ap-south-1","requests":665557,"errors":847,"p95_ms":47,"cost_usd":165.87},
+  {"date":"2026-10-09","service":"ledger","region":"ap-south-1","requests":68907,"errors":136,"p95_ms":167,"cost_usd":62.47},
+  {"date":"2026-10-10","service":"auth-api","region":"ap-south-1","requests":111386,"errors":247,"p95_ms":100,"cost_usd":25.93},
+  {"date":"2026-10-10","service":"payments-api","region":"ap-south-1","requests":58854,"errors":279,"p95_ms":171,"cost_usd":57.63},
+  {"date":"2026-10-10","service":"search","region":"ap-southeast-1","requests":141098,"errors":605,"p95_ms":230,"cost_usd":71.05},
+  {"date":"2026-10-10","service":"notifications","region":"ap-south-1","requests":238717,"errors":668,"p95_ms":67,"cost_usd":21.36},
+  {"date":"2026-10-10","service":"reports","region":"eu-west-1","requests":7248,"errors":64,"p95_ms":878,"cost_usd":31.9},
+  {"date":"2026-10-10","service":"media-resize","region":"us-east-1","requests":33440,"errors":211,"p95_ms":457,"cost_usd":45.26},
+  {"date":"2026-10-10","service":"web-gateway","region":"ap-south-1","requests":340988,"errors":430,"p95_ms":48,"cost_usd":80.23},
+  {"date":"2026-10-10","service":"ledger","region":"ap-south-1","requests":40068,"errors":77,"p95_ms":156,"cost_usd":34.34},
+  {"date":"2026-10-11","service":"auth-api","region":"ap-south-1","requests":104047,"errors":259,"p95_ms":107,"cost_usd":23.39},
+  {"date":"2026-10-11","service":"payments-api","region":"ap-south-1","requests":49101,"errors":189,"p95_ms":179,"cost_usd":48.86},
+  {"date":"2026-10-11","service":"search","region":"ap-southeast-1","requests":159569,"errors":1024,"p95_ms":257,"cost_usd":77.72},
+  {"date":"2026-10-11","service":"notifications","region":"ap-south-1","requests":230343,"errors":858,"p95_ms":56,"cost_usd":20.31},
+  {"date":"2026-10-11","service":"reports","region":"eu-west-1","requests":7402,"errors":53,"p95_ms":1005,"cost_usd":33.93},
+  {"date":"2026-10-11","service":"media-resize","region":"us-east-1","requests":32672,"errors":212,"p95_ms":478,"cost_usd":43.07},
+  {"date":"2026-10-11","service":"web-gateway","region":"ap-south-1","requests":368653,"errors":271,"p95_ms":43,"cost_usd":89.01},
+  {"date":"2026-10-11","service":"ledger","region":"ap-south-1","requests":42726,"errors":91,"p95_ms":137,"cost_usd":37.42},
+  {"date":"2026-10-12","service":"auth-api","region":"ap-south-1","requests":168828,"errors":321,"p95_ms":87,"cost_usd":39.27},
+  {"date":"2026-10-12","service":"payments-api","region":"ap-south-1","requests":92895,"errors":280,"p95_ms":167,"cost_usd":92.04},
+  {"date":"2026-10-12","service":"payments-api","region":"ap-south-1","requests":92895,"errors":280,"p95_ms":167,"cost_usd":92.04},
+  {"date":"2026-10-12","service":"search","region":"ap-southeast-1","requests":248611,"errors":1607,"p95_ms":257,"cost_usd":118.16},
+  {"date":"2026-10-12","service":"notifications","region":"ap-south-1","requests":380973,"errors":925,"p95_ms":57,"cost_usd":34.52},
+  {"date":"2026-10-12","service":"reports","region":"eu-west-1","requests":11450,"errors":108,"p95_ms":1002,"cost_usd":51.74},
+  {"date":"2026-10-12","service":"media-resize","region":"us-east-1","requests":59891,"errors":426,"p95_ms":421,"cost_usd":81.84},
+  {"date":"2026-10-12","service":"web-gateway","region":"ap-south-1","requests":578783,"errors":544,"p95_ms":42,"cost_usd":145.56},
+  {"date":"2026-10-12","service":"ledger","region":"ap-south-1","requests":64685,"errors":123,"p95_ms":165,"cost_usd":59.06},
+  {"date":"2026-10-13","service":"auth-api","region":"ap-south-1","requests":175309,"errors":276,"p95_ms":87,"cost_usd":40.68},
+  {"date":"2026-10-13","service":"payments-api","region":"ap-south-1","requests":90260,"errors":435,"p95_ms":174,"cost_usd":90.38},
+  {"date":"2026-10-13","service":"search","region":"ap-southeast-1","requests":241912,"errors":1398,"p95_ms":223,"cost_usd":115.5},
+  {"date":"2026-10-13","service":"notifications","region":"ap-south-1","requests":374624,"errors":1169,"p95_ms":62,"cost_usd":32.72},
+  {"date":"2026-10-13","service":"reports","region":"eu-west-1","requests":12517,"errors":158,"p95_ms":849,"cost_usd":58.54},
+  {"date":"2026-10-13","service":"media-resize","region":"us-east-1","requests":50511,"errors":468,"p95_ms":391,"cost_usd":69.3},
+  {"date":"2026-10-13","service":"web-gateway","region":"ap-south-1","requests":656737,"errors":513,"p95_ms":49,"cost_usd":151.05},
+  {"date":"2026-10-13","service":"ledger","region":"ap-south-1","requests":66661,"errors":144,"p95_ms":156,"cost_usd":58.01},
+  {"date":"2026-10-14","service":"auth-api","region":"ap-south-1","requests":192331,"errors":404,"p95_ms":92,"cost_usd":45.76},
+  {"date":"2026-10-14","service":"payments-api","region":"ap-south-1","requests":89456,"errors":378,"p95_ms":183,"cost_usd":85.85},
+  {"date":"2026-10-14","service":"search","region":"ap-southeast-1","requests":272924,"errors":1640,"p95_ms":266,"cost_usd":139.97},
+  {"date":"2026-10-14","service":"notifications","region":"ap-south-1","requests":401665,"errors":1370,"p95_ms":65,"cost_usd":36.26},
+  {"date":"2026-10-14","service":"reports","region":"eu-west-1","requests":11170,"errors":122,"p95_ms":868,"cost_usd":50.22},
+  {"date":"2026-10-14","service":"media-resize","region":"us-east-1","requests":50322,"errors":426,"p95_ms":468,"cost_usd":67.44},
+  {"date":"2026-10-14","service":"web-gateway","region":"ap-south-1","requests":596060,"errors":598,"p95_ms":41,"cost_usd":144.96},
+  {"date":"2026-10-14","service":"ledger","region":"ap-south-1","requests":63564,"errors":115,"p95_ms":149,"cost_usd":55.04},
+  {"date":"2026-10-15","service":"auth-api","region":"ap-south-1","requests":179434,"errors":425,"p95_ms":null,"cost_usd":42.26},
+  {"date":"2026-10-15","service":"payments-api","region":"ap-south-1","requests":90536,"errors":270,"p95_ms":166,"cost_usd":89.61},
+  {"date":"2026-10-15","service":"search","region":"ap-southeast-1","requests":285032,"errors":1560,"p95_ms":258,"cost_usd":145.63},
+  {"date":"2026-10-15","service":"notifications","region":"ap-south-1","requests":390152,"errors":1284,"p95_ms":64,"cost_usd":34.75},
+  {"date":"2026-10-15","service":"reports","region":"eu-west-1","requests":12382,"errors":98,"p95_ms":821,"cost_usd":57.32},
+  {"date":"2026-10-15","service":"media-resize","region":"us-east-1","requests":51882,"errors":466,"p95_ms":391,"cost_usd":73.08},
+  {"date":"2026-10-15","service":"web-gateway","region":"ap-south-1","requests":564967,"errors":678,"p95_ms":42,"cost_usd":136.31},
+  {"date":"2026-10-15","service":"ledger","region":"ap-south-1","requests":64788,"errors":163,"p95_ms":153,"cost_usd":57.16},
+  {"date":"2026-10-16","service":"auth-api","region":"ap-south-1","requests":164220,"errors":323,"p95_ms":102,"cost_usd":37.12},
+  {"date":"2026-10-16","service":"payments-api","region":"ap-south-1","requests":96087,"errors":462,"p95_ms":175,"cost_usd":97.57},
+  {"date":"2026-10-16","service":"search","region":"ap-southeast-1","requests":241934,"errors":1542,"p95_ms":253,"cost_usd":123.72},
+  {"date":"2026-10-16","service":"notifications","region":"ap-south-1","requests":399391,"errors":1335,"p95_ms":62,"cost_usd":34.39},
+  {"date":"2026-10-16","service":"reports","region":"eu-west-1","requests":11261,"errors":121,"p95_ms":810,"cost_usd":52.9},
+  {"date":"2026-10-16","service":"media-resize","region":"us-east-1","requests":60295,"errors":571,"p95_ms":401,"cost_usd":86.31},
+  {"date":"2026-10-16","service":"web-gateway","region":"ap-south-1","requests":656110,"errors":664,"p95_ms":44,"cost_usd":165.28},
+  {"date":"2026-10-16","service":"ledger","region":"ap-south-1","requests":74697,"errors":118,"p95_ms":151,"cost_usd":63.68},
+  {"date":"2026-10-17","service":"auth-api","region":"ap-south-1","requests":102212,"errors":243,"p95_ms":93,"cost_usd":23.17},
+  {"date":"2026-10-17","service":"payments-api","region":"ap-south-1","requests":55936,"errors":191,"p95_ms":162,"cost_usd":53.46},
+  {"date":"2026-10-17","service":"search","region":"ap-southeast-1","requests":170185,"errors":1293,"p95_ms":245,"cost_usd":87.47},
+  {"date":"2026-10-17","service":"notifications","region":"ap-south-1","requests":227964,"errors":671,"p95_ms":65,"cost_usd":20},
+  {"date":"2026-10-17","service":"reports","region":"eu-west-1","requests":7352,"errors":90,"p95_ms":831,"cost_usd":34.09},
+  {"date":"2026-10-17","service":"media-resize","region":"us-east-1","requests":36127,"errors":280,"p95_ms":399,"cost_usd":50.41},
+  {"date":"2026-10-17","service":"web-gateway","region":"ap-south-1","requests":383147,"errors":279,"p95_ms":47,"cost_usd":90.09},
+  {"date":"2026-10-17","service":"ledger","region":"ap-south-1","requests":38773,"errors":58,"p95_ms":136,"cost_usd":35.95},
+  {"date":"2026-10-18","service":"auth-api","region":"ap-south-1","requests":108936,"errors":236,"p95_ms":109,"cost_usd":24.53},
+  {"date":"2026-10-18","service":"payments-api","region":"ap-south-1","requests":53763,"errors":223,"p95_ms":203,"cost_usd":54.77},
+  {"date":"2026-10-18","service":"search","region":"ap-southeast-1","requests":155085,"errors":729,"p95_ms":230,"cost_usd":74.22},
+  {"date":"2026-10-18","service":"notifications","region":"ap-south-1","requests":248162,"errors":958,"p95_ms":68,"cost_usd":21.52},
+  {"date":"2026-10-18","service":"reports","region":"eu-west-1","requests":7406,"errors":62,"p95_ms":994,"cost_usd":34.81},
+  {"date":"2026-10-18","service":"media-resize","region":"us-east-1","requests":35897,"errors":203,"p95_ms":470,"cost_usd":50.9},
+  {"date":"2026-10-18","service":"web-gateway","region":"ap-south-1","requests":346739,"errors":444,"p95_ms":43,"cost_usd":87.59},
+  {"date":"2026-10-18","service":"ledger","region":"ap-south-1","requests":42518,"errors":64,"p95_ms":148,"cost_usd":36.33},
+  {"date":"2026-10-19","service":"auth-api","region":"ap-south-1","requests":177631,"errors":322,"p95_ms":103,"cost_usd":40.03},
+  {"date":"2026-10-19","service":"payments-api","region":"ap-south-1","requests":95398,"errors":445,"p95_ms":183,"cost_usd":96.98},
+  {"date":"2026-10-19","service":"search","region":"ap-southeast-1","requests":243071,"errors":1056,"p95_ms":264,"cost_usd":115.55},
+  {"date":"2026-10-19","service":"notifications","region":"ap-south-1","requests":393441,"errors":1198,"p95_ms":57,"cost_usd":34.86},
+  {"date":"2026-10-19","service":"reports","region":"eu-west-1","requests":13052,"errors":139,"p95_ms":850,"cost_usd":59.49},
+  {"date":"2026-10-19","service":"media-resize","region":"us-east-1","requests":57891,"errors":517,"p95_ms":467,"cost_usd":77.24},
+  {"date":"2026-10-19","service":"Payments-API","region":"ap-south-1","requests":588035,"errors":737,"p95_ms":46,"cost_usd":147.03},
+  {"date":"2026-10-19","service":"ledger","region":"ap-south-1","requests":68691,"errors":172,"p95_ms":163,"cost_usd":59.41},
+  {"date":"2026-10-20","service":"auth-api","region":"ap-south-1","requests":170418,"errors":420,"p95_ms":87,"cost_usd":38.19},
+  {"date":"2026-10-20","service":"payments-api","region":"ap-south-1","requests":87321,"errors":408,"p95_ms":203,"cost_usd":83.17},
+  {"date":"2026-10-20","service":"search","region":"ap-southeast-1","requests":282377,"errors":1764,"p95_ms":225,"cost_usd":136.83},
+  {"date":"2026-10-20","service":"notifications","region":"ap-south-1","requests":423757,"errors":1463,"p95_ms":64,"cost_usd":36.17},
+  {"date":"2026-10-20","service":"reports","region":"eu-west-1","requests":10839,"errors":111,"p95_ms":966,"cost_usd":50.34},
+  {"date":"2026-10-20","service":"media-resize","region":"us-east-1","requests":54691,"errors":446,"p95_ms":425,"cost_usd":75.88},
+  {"date":"2026-10-20","service":"web-gateway","region":"ap-south-1","requests":583390,"errors":626,"p95_ms":45,"cost_usd":146.16},
+  {"date":"2026-10-20","service":"ledger","region":"ap-south-1","requests":70342,"errors":151,"p95_ms":166,"cost_usd":61.58},
+  {"date":"2026-10-21","service":"auth-api","region":"ap-south-1","requests":167836,"errors":401,"p95_ms":109,"cost_usd":39.34},
+  {"date":"2026-10-21","service":"payments-api","region":"ap-south-1","requests":98614,"errors":338,"p95_ms":170,"cost_usd":100.65},
+  {"date":"2026-10-21","service":"search","region":"ap-southeast-1","requests":285654,"errors":2826,"p95_ms":335,"cost_usd":141.86},
+  {"date":"2026-10-21","service":"notifications","region":"ap-south-1","requests":420109,"errors":1350,"p95_ms":66,"cost_usd":38},
+  {"date":"2026-10-21","service":"reports","region":"eu-west-1","requests":11499,"errors":88,"p95_ms":901,"cost_usd":50.16},
+  {"date":"2026-10-21","service":"media-resize","region":"us-east-1","requests":52066,"errors":387,"p95_ms":464,"cost_usd":72.87},
+  {"date":"2026-10-21","service":"web-gateway","region":"ap-south-1","requests":650802,"errors":790,"p95_ms":44,"cost_usd":152.15},
+  {"date":"2026-10-21","service":"ledger","region":"ap-south-1","requests":69024,"errors":144,"p95_ms":152,"cost_usd":58.19},
+  {"date":"2026-10-22","service":"auth-api","region":"ap-south-1","requests":173861,"errors":299,"p95_ms":87,"cost_usd":37.71},
+  {"date":"2026-10-22","service":"payments-api","region":"ap-south-1","requests":93051,"errors":427,"p95_ms":165,"cost_usd":94.87},
+  {"date":"2026-10-22","service":"search","region":"ap-southeast-1","requests":234474,"errors":2833,"p95_ms":419,"cost_usd":120.06},
+  {"date":"2026-10-22","service":"notifications","region":"ap-south-1","requests":429304,"errors":1228,"p95_ms":60,"cost_usd":37.04},
+  {"date":"2026-10-22","service":"reports","region":"eu-west-1","requests":10968,"errors":140,"p95_ms":1004,"cost_usd":47.49},
+  {"date":"2026-10-22","service":"media-resize","region":"us-east-1","requests":53401,"errors":538,"p95_ms":464,"cost_usd":70.73},
+  {"date":"2026-10-22","service":"web-gateway","region":"ap-south-1","requests":677548,"errors":676,"p95_ms":46,"cost_usd":157.71},
+  {"date":"2026-10-22","service":"ledger","region":"ap-south-1","requests":66913,"errors":132,"p95_ms":164,"cost_usd":57.1},
+  {"date":"2026-10-23","service":"auth-api","region":"ap-south-1","requests":188534,"errors":474,"p95_ms":95,"cost_usd":40.84},
+  {"date":"2026-10-23","service":"payments-api","region":"ap-south-1","requests":90938,"errors":382,"p95_ms":165,"cost_usd":85.36},
+  {"date":"2026-10-23","service":"search","region":"ap-southeast-1","requests":234722,"errors":2994,"p95_ms":598,"cost_usd":115.4},
+  {"date":"2026-10-23","service":"notifications","region":"ap-south-1","requests":389397,"errors":1367,"p95_ms":61,"cost_usd":33.28},
+  {"date":"2026-10-23","service":"reports","region":"eu-west-1","requests":12116,"errors":110,"p95_ms":841,"cost_usd":55.52},
+  {"date":"2026-10-23","service":"media-resize","region":"us-east-1","requests":52628,"errors":472,"p95_ms":390,"cost_usd":72.94},
+  {"date":"2026-10-23","service":"web-gateway","region":"ap-south-1","requests":599343,"errors":596,"p95_ms":43,"cost_usd":142.02},
+  {"date":"2026-10-23","service":"ledger","region":"ap-south-1","requests":75152,"errors":139,"p95_ms":141,"cost_usd":64.23},
+  {"date":"2026-10-24","service":"auth-api","region":"ap-south-1","requests":103173,"errors":155,"p95_ms":97,"cost_usd":23.35},
+  {"date":"2026-10-24","service":"payments-api","region":"ap-south-1","requests":58266,"errors":298,"p95_ms":184,"cost_usd":55.85},
+  {"date":"2026-10-24","service":"search","region":"ap-southeast-1","requests":153958,"errors":2104,"p95_ms":765,"cost_usd":77.93},
+  {"date":"2026-10-24","service":"notifications","region":"ap-south-1","requests":221818,"errors":727,"p95_ms":59,"cost_usd":19.32},
+  {"date":"2026-10-24","service":"reports","region":"eu-west-1","requests":7651,"errors":57,"p95_ms":993,"cost_usd":34.98},
+  {"date":"2026-10-24","service":"media-resize","region":"us-east-1","requests":33736,"errors":194,"p95_ms":389,"cost_usd":46.77},
+  {"date":"2026-10-24","service":"web-gateway","region":"ap-south-1","requests":389004,"errors":475,"p95_ms":48,"cost_usd":93.67},
+  {"date":"2026-10-24","service":"ledger","region":"ap-south-1","requests":43113,"errors":93,"p95_ms":147,"cost_usd":39.86},
+  {"date":"2026-10-25","service":"auth-api","region":"ap-south-1","requests":112974,"errors":238,"p95_ms":97,"cost_usd":26.19},
+  {"date":"2026-10-25","service":"payments-api","region":"ap-south-1","requests":49761,"errors":245,"p95_ms":177,"cost_usd":47.84},
+  {"date":"2026-10-25","service":"search","region":"ap-southeast-1","requests":143164,"errors":2725,"p95_ms":713,"cost_usd":69.69},
+  {"date":"2026-10-25","service":"notifications","region":"ap-south-1","requests":246455,"errors":654,"p95_ms":61,"cost_usd":21.07},
+  {"date":"2026-10-25","service":"reports","region":"eu-west-1","requests":7694,"errors":79,"p95_ms":1032,"cost_usd":34.74},
+  {"date":"2026-10-25","service":"media-resize","region":"us-east-1","requests":30133,"errors":183,"p95_ms":481,"cost_usd":42.14},
+  {"date":"2026-10-25","service":"web-gateway","region":"ap-south-1","requests":365475,"errors":415,"p95_ms":42,"cost_usd":89.02},
+  {"date":"2026-10-26","service":"search","region":"ap-southeast-1","requests":243577,"errors":5558,"p95_ms":1019,"cost_usd":127.79},
+  {"date":"2026-10-26","service":"auth-api","region":"ap-south-1","requests":189766,"errors":466,"p95_ms":108,"cost_usd":44.62},
+  {"date":"2026-10-26","service":"payments-api","region":"ap-south-1","requests":94312,"errors":306,"p95_ms":182,"cost_usd":96.29},
+  {"date":"2026-10-25","service":"ledger","region":"ap-south-1","requests":43261,"errors":109,"p95_ms":141,"cost_usd":39.57},
+  {"date":"2026-10-26","service":"notifications","region":"ap-south-1","requests":364390,"errors":998,"p95_ms":65,"cost_usd":31.94},
+  {"date":"2026-10-26","service":"reports","region":"eu-west-1","requests":12012,"errors":139,"p95_ms":872,"cost_usd":54.02},
+  {"date":"2026-10-26","service":"media-resize","region":"us-east-1","requests":55187,"errors":546,"p95_ms":451,"cost_usd":74.52},
+  {"date":"2026-10-26","service":"web-gateway","region":"ap-south-1","requests":562727,"errors":478,"p95_ms":52,"cost_usd":140.45},
+  {"date":"2026-10-26","service":"ledger","region":"ap-south-1","requests":71946,"errors":127,"p95_ms":168,"cost_usd":64.31},
+  {"date":"2026-10-27","service":"auth-api","region":"ap-south-1","requests":196672,"errors":506,"p95_ms":87,"cost_usd":45.53},
+  {"date":"2026-10-27","service":"payments-api","region":"ap-south-1","requests":89670,"errors":366,"p95_ms":180,"cost_usd":90.62},
+  {"date":"2026-10-27","service":"search","region":"ap-southeast-1","requests":250641,"errors":7811,"p95_ms":1102,"cost_usd":130.6},
+  {"date":"2026-10-27","service":"notifications","region":"ap-south-1","requests":373646,"errors":1273,"p95_ms":58,"cost_usd":32.54},
+  {"date":"2026-10-27","service":"reports","region":"eu-west-1","requests":12141,"errors":102,"p95_ms":993,"cost_usd":54.25},
+  {"date":"2026-10-27","service":"media-resize","region":"us-east-1","requests":60240,"errors":412,"p95_ms":476,"cost_usd":86.71},
+  {"date":"2026-10-27","service":"web-gateway","region":"ap-south-1","requests":638611,"errors":716,"p95_ms":47,"cost_usd":155.68},
+  {"date":"2026-10-27","service":"ledger","region":"ap-south-1","requests":76406,"errors":115,"p95_ms":171,"cost_usd":67.46},
+  {"date":"2026-10-28","service":"auth-api","region":"ap-south-1","requests":189361,"errors":371,"p95_ms":95,"cost_usd":43.94},
+  {"date":"2026-10-28","service":"payments-api","region":"ap-south-1","requests":83971,"errors":320,"p95_ms":185,"cost_usd":83.51},
+  {"date":"2026-10-28","service":"search","region":"ap-southeast-1","requests":259247,"errors":5561,"p95_ms":1171,"cost_usd":126.4},
+  {"date":"2026-10-28","service":"notifications","region":"ap-south-1","requests":392835,"errors":1311,"p95_ms":59,"cost_usd":35.35},
+  {"date":"2026-10-28","service":"reports","region":"eu-west-1","requests":12369,"errors":96,"p95_ms":864,"cost_usd":58.08},
+  {"date":"2026-10-28","service":"media-resize","region":"us-east-1","requests":56050,"errors":541,"p95_ms":399,"cost_usd":80.86},
+  {"date":"2026-10-28","service":"web-gateway","region":"ap-south-1","requests":642678,"errors":612,"p95_ms":42,"cost_usd":154.38},
+  {"date":"2026-10-28","service":"ledger","region":"ap-south-1","requests":71468,"errors":183,"p95_ms":139,"cost_usd":61.02},
+  {"date":"2026-10-29","service":"auth-api","region":"ap-south-1","requests":180246,"errors":365,"p95_ms":90,"cost_usd":39.38},
+  {"date":"2026-10-29","service":"payments-api","region":"ap-south-1","requests":94708,"errors":303,"p95_ms":204,"cost_usd":88.53},
+  {"date":"2026-10-29","service":"search","region":"ap-southeast-1","requests":237156,"errors":8486,"p95_ms":1252,"cost_usd":117.58},
+  {"date":"2026-10-29","service":"notifications","region":"ap-south-1","requests":427513,"errors":1533,"p95_ms":62,"cost_usd":38.06},
+  {"date":"2026-10-29","service":"reports","region":"eu-west-1","requests":11592,"errors":90,"p95_ms":973,"cost_usd":51.15},
+  {"date":"2026-10-29","service":"media-resize","region":"us-east-1","requests":56828,"errors":355,"p95_ms":453,"cost_usd":79.93},
+  {"date":"2026-10-29","service":"web-gateway","region":"ap-south-1","requests":677267,"errors":807,"p95_ms":41,"cost_usd":158.27},
+  {"date":"2026-10-29","service":"ledger","region":"ap-south-1","requests":66091,"errors":167,"p95_ms":148,"cost_usd":59.96},
+  {"date":"2026-10-30","service":"auth-api","region":"ap-south-1","requests":177806,"errors":439,"p95_ms":86,"cost_usd":41.6},
+  {"date":"2026-10-30","service":"payments-api","region":"ap-south-1","requests":87903,"errors":440,"p95_ms":186,"cost_usd":86.51},
+  {"date":"2026-10-30","service":"search","region":"ap-southeast-1","requests":276439,"errors":9911,"p95_ms":1389,"cost_usd":132.04},
+  {"date":"2026-10-30","service":"notifications","region":"ap-south-1","requests":374486,"errors":828,"p95_ms":66,"cost_usd":33.54},
+  {"date":"2026-10-30","service":"reports","region":"eu-west-1","requests":10844,"errors":111,"p95_ms":1022,"cost_usd":49},
+  {"date":"2026-10-30","service":"media-resize","region":"us-east-1","requests":56335,"errors":435,"p95_ms":431,"cost_usd":77.25},
+  {"date":"2026-10-30","service":"web-gateway","region":"ap-south-1","requests":645155,"errors":604,"p95_ms":49,"cost_usd":160.07},
+  {"date":"2026-10-30","service":"ledger","region":"ap-south-1","requests":64199,"errors":116,"p95_ms":170,"cost_usd":58.98}
+];
+  var out = window.__mods['./clean'].cleanRows(raw), rows = out.rows, issues = out.issues;
+  var dates = rows.map(function (r) { return r.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort();
+  var services = rows.map(function (r) { return r.service; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).sort();
+  var meta = { services: services, from: dates[0], to: dates[dates.length - 1] };
+  var realFetch = window.fetch;
+  window.fetch = function (url, opts) {
+    if (String(url).indexOf('/api/summary') !== 0) return realFetch(url, opts);
+    var q = Object.fromEntries(new URL(url, location.href).searchParams);
+    var body = Object.assign({ meta: meta, quality: issues }, window.__mods['./metrics'].summarise(rows, q));
+    return Promise.resolve(new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json' } }));
+  };
+})();
+</script>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 0) => (n == null ? '—' : n.toLocaleString(undefined, { maximumFractionDigits: d }));
+const compact = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n));
+const PALETTE = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6'];
+const ICONS = {
+  err: '<path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/>',
+  lat: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  cost: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/>',
+  req: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+};
+const svgIcon = (p, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+
+let state = { service: '', from: '', to: '' }, data, sort = { k: 'service', dir: 1 };
+
+/* theme */
+const root = document.documentElement;
+root.dataset.theme = localStorage.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+$('theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; localStorage.theme = root.dataset.theme; if (data) drawChart(); };
+
+async function load() {
+  const p = new URLSearchParams(Object.entries(state).filter(([, v]) => v));
+  data = await (await fetch('/api/summary?' + p)).json();
+  render();
+}
+
+function render() {
+  const d = data, m = d.meta;
+  buildDropdown(); pickers.forEach((p) => p.sync());
+  $('range').textContent = `${m.from} → ${m.to}`;
+  $('scope').textContent = state.service || 'all services';
+  renderAlerts(); renderKpis(); drawChart(); renderTable(); renderQuality();
+}
+
+function renderAlerts() {
+  const d = data, out = [];
+  d.services.filter((s) => s.trend.status === 'worsening').forEach((s) => out.push(`
+    <div class="alert bad fade"><div class="ico">${svgIcon(ICONS.err, 18)}</div>
+      <div><b>${s.service} is getting worse</b><p>Error rate rose from ${s.trend.prev_error_rate_pct}% to ${s.trend.last_error_rate_pct}% over the last 7 days (${(s.trend.last_error_rate_pct / s.trend.prev_error_rate_pct).toFixed(1)}× higher).</p></div>
+      <button class="go" data-s="${s.service}">Focus on ${s.service}</button></div>`));
+  const top = [...d.services].sort((a, b) => b.cost_usd - a.cost_usd)[0];
+  if (top) out.push(`<div class="alert info fade"><div class="ico">${svgIcon(ICONS.cost, 18)}</div>
+      <div><b>${top.service} is the biggest cost</b><p>$${fmt(top.cost_usd, 2)} in this period — ${Math.round((top.cost_usd / d.services.reduce((a, s) => a + s.cost_usd, 0)) * 100)}% of total spend.</p></div></div>`);
+  if (d.services.length && d.services.every((s) => s.trend.status === 'insufficient_data'))
+    out.push(`<div class="alert note fade"><div class="ico">${svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>', 18)}</div>
+      <div><b>Trend alerts are paused</b><p>Spotting a worsening service needs at least 14 days in range. Widen the dates to turn them back on.</p></div></div>`);
+  $('alerts').innerHTML = out.join('');
+}
+
+function spark(vals, color) {
+  if (vals.length < 2) return '';
+  const w = 220, h = 38, mn = Math.min(...vals), mx = Math.max(...vals), r = mx - mn || 1;
+  const pts = vals.map((v, i) => [(i * w) / (vals.length - 1), h - 4 - ((v - mn) / r) * (h - 10)]);
+  const line = pts.map((p) => p.join(',')).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polygon points="0,${h} ${line} ${w},${h}" fill="${color}" opacity=".12"/><polyline points="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function renderKpis() {
+  const k = data.kpis, dl = data.daily;
+  const cards = [
+    ['Error rate', k.error_rate_pct, '%', 'errors ÷ requests', ICONS.err, 'error_rate_pct', '#dc2626'],
+    ['p95 latency', fmt(k.p95_ms), 'ms', 'request-weighted average', ICONS.lat, 'p95_ms', '#4f46e5'],
+    ['Cost', '$' + fmt(k.cost_usd, 2), '', 'invalid values excluded', ICONS.cost, 'cost_usd', '#059669'],
+    ['Requests', fmt(k.requests), '', `${fmt(k.errors)} errors`, ICONS.req, 'requests', '#0ea5e9'],
+  ];
+  $('kpis').innerHTML = cards.map(([l, v, u, hint, ic, key, c]) => `
+    <div class="kpi fade"><div class="top"><span>${l}</span><span class="ic">${svgIcon(ic)}</span></div>
+      <div class="val num">${v}<small>${u}</small></div><div class="hint">${hint}</div>
+      ${spark(dl.map((x) => x[key]).filter((x) => x != null), c)}</div>`).join('');
+}
+
+function drawChart() {
+  const pts = data.daily, svg = $('chart'), W = 900, H = 280, L = 44, R = 16, T = 14, B = 30;
+  if (!pts.length) { svg.innerHTML = '<text x="450" y="140" text-anchor="middle" fill="var(--mute)">No data for this range</text>'; return; }
+  const vals = pts.map((p) => p.error_rate_pct), max = Math.max(...vals) * 1.15 || 1;
+  const med = [...vals].sort((a, b) => a - b)[Math.floor(vals.length / 2)];
+  const X = (i) => L + (i * (W - L - R)) / Math.max(pts.length - 1, 1), Y = (v) => T + (1 - v / max) * (H - T - B);
+  const line = pts.map((p, i) => `${X(i)},${Y(p.error_rate_pct)}`).join(' ');
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = (max * i) / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${v.toFixed(2)}%</text>`; }
+  const step = Math.ceil(pts.length / 7);
+  pts.forEach((p, i) => { if (i % step === 0 || i === pts.length - 1) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--mute)">${p.date.slice(5)}</text>`; });
+  const dots = pts.map((p, i) => (p.error_rate_pct > med * 2 ? `<circle cx="${X(i)}" cy="${Y(p.error_rate_pct)}" r="4.5" fill="var(--bad)" stroke="var(--card)" stroke-width="2"/>` : '')).join('');
+  svg.innerHTML = `<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--brand)" stop-opacity=".28"/><stop offset="1" stop-color="var(--brand)" stop-opacity="0"/></linearGradient></defs>
+    ${g}<polygon points="${X(0)},${H - B} ${line} ${X(pts.length - 1)},${H - B}" fill="url(#gr)"/>
+    <polyline points="${line}" fill="none" stroke="var(--brand)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${dots}
+    <line id="xh" y1="${T}" y2="${H - B}" stroke="var(--mute)" stroke-dasharray="4 4" opacity="0"/><circle id="hd" r="5" fill="var(--brand)" stroke="var(--card)" stroke-width="2.5" opacity="0"/>
+    <rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent" id="hit"/>`;
+  const tip = $('tip'), xh = $('xh'), hd = $('hd');
+  $('hit').onmousemove = (e) => {
+    const r = svg.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round(((x - L) / (W - L - R)) * (pts.length - 1)))), p = pts[i];
+    xh.setAttribute('x1', X(i)); xh.setAttribute('x2', X(i)); xh.setAttribute('opacity', 1);
+    hd.setAttribute('cx', X(i)); hd.setAttribute('cy', Y(p.error_rate_pct)); hd.setAttribute('opacity', 1);
+    tip.innerHTML = `<b>${p.date}</b>Error rate ${p.error_rate_pct}%<br>${fmt(p.errors)} of ${fmt(p.requests)} requests`;
+    tip.style.left = (X(i) / W) * r.width + 'px'; tip.style.top = (Y(p.error_rate_pct) / H) * r.height + 'px'; tip.classList.add('show');
+  };
+  $('hit').onmouseleave = () => { tip.classList.remove('show'); xh.setAttribute('opacity', 0); hd.setAttribute('opacity', 0); };
+}
+
+function renderTable() {
+  const q = $('q').value.trim().toLowerCase(), maxErr = Math.max(...data.services.map((s) => s.error_rate_pct), 0.01);
+  const rank = { worsening: 0, insufficient_data: 1, stable: 2 };
+  const val = (s) => (sort.k === 'trend' ? rank[s.trend.status] : s[sort.k]);
+  const list = data.services.filter((s) => s.service.includes(q)).sort((a, b) => {
+    const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * sort.dir;
+  });
+  document.querySelectorAll('th').forEach((th) => th.classList.toggle('sorted', th.dataset.k === sort.k));
+  const idx = (s) => data.meta.services.indexOf(s);
+  $('rows').innerHTML = list.length ? list.map((s) => {
+    const hot = s.trend.status === 'worsening', arrow = hot ? '▲' : s.trend.status === 'stable' ? '●' : '…';
+    return `<tr data-s="${s.service}" class="${s.service === state.service ? 'sel' : ''}">
+      <td><div class="svc"><span class="dot" style="background:${PALETTE[idx(s.service) % 8]}"></span>${s.service}</div></td>
+      <td class="num">${compact(s.requests)}</td>
+      <td class="num"><div class="barcell"><div class="bar"><i style="width:${(s.error_rate_pct / maxErr) * 100}%;background:${s.error_rate_pct > 1 ? 'var(--bad)' : 'var(--brand)'}"></i></div>${s.error_rate_pct}%</div></td>
+      <td class="num">${fmt(s.p95_ms)} ms</td><td class="num">$${fmt(s.cost_usd, 2)}</td>
+      <td><span class="badge ${s.trend.status}">${arrow} ${s.trend.status === 'insufficient_data' ? 'Need 14+ days' : s.trend.status}</span></td></tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty">No service matches your search.</td></tr>';
+}
+
+function renderQuality() {
+  const q = data.quality, md = q.missing_days;
+  const items = [
+    [q.duplicates_removed, 'Duplicate rows removed', 'Same service and date appearing twice.'],
+    [q.service_name_normalised, 'Names normalised', 'e.g. “Payments-API” merged into payments-api.'],
+    [q.p95_missing, 'Missing latency values', 'Kept in totals, left out of latency only.'],
+    [q.cost_invalid, 'Invalid cost values', 'Negative cost excluded, so total cost is slightly understated.'],
+    [md.length, 'Missing days', md.length ? md.map((x) => `${x.service} on ${x.date}`).join(', ') + ' — not filled in.' : 'No gaps.'],
+    [q.rows_dropped, 'Rows dropped', 'Rows too broken to use.'],
+  ];
+  $('quality').innerHTML = items.map(([n, t, d]) => `<div class="q"><div class="n num ${n ? '' : 'zero'}">${n}</div><b>${t}</b><p>${d}</p></div>`).join('');
+}
+
+/* events */
+const setRange = (days) => {
+  const to = data.meta.to; state.to = ''; state.from = '';
+  if (days) { const f = new Date(Date.parse(to) - (days - 1) * 864e5).toISOString().slice(0, 10); state.from = f; }
+  document.querySelectorAll('#quick button').forEach((b) => b.classList.toggle('on', +b.dataset.d === days));
+  load();
+};
+const customRange = () => document.querySelectorAll('#quick button').forEach((b) => b.classList.remove('on'));
+/* custom service dropdown (keyboard: arrows, Enter, Esc, type-ahead) */
+const dd = $('dd'), menu = $('dd-menu');
+let ddIdx = -1;
+function buildDropdown() {
+  const worse = new Set(data.services.filter((s) => s.trend.status === 'worsening').map((s) => s.service));
+  const opts = [{ v: '', label: 'All services', color: 'var(--mute)' }, ...data.meta.services.map((s, i) => ({ v: s, label: s, color: PALETTE[i % 8], worse: worse.has(s) }))];
+  menu.innerHTML = opts.map((o, i) => `<li role="option" id="opt${i}" data-v="${o.v}" aria-selected="${o.v === state.service}">
+    <span class="dot" style="background:${o.color}"></span>${o.label}${o.worse ? '<span class="meta">▲ worsening</span>' : ''}</li>${i === 0 ? '<li class="dd-sep" role="separator"></li>' : ''}`).join('');
+  const cur = opts.find((o) => o.v === state.service) || opts[0];
+  $('dd-text').textContent = cur.label; $('dd-dot').style.background = cur.color;
+}
+const items = () => [...menu.querySelectorAll('li[role=option]')];
+function setActive(i) {
+  const li = items(); ddIdx = Math.max(0, Math.min(li.length - 1, i));
+  li.forEach((x, j) => x.classList.toggle('active', j === ddIdx));
+  li[ddIdx].scrollIntoView({ block: 'nearest' }); menu.setAttribute('aria-activedescendant', li[ddIdx].id);
+}
+function openDD() { dd.classList.add('open'); $('dd-btn').setAttribute('aria-expanded', 'true'); setActive(items().findIndex((x) => x.dataset.v === state.service)); menu.focus({ preventScroll: true }); }
+function closeDD(refocus) { dd.classList.remove('open'); $('dd-btn').setAttribute('aria-expanded', 'false'); if (refocus) $('dd-btn').focus(); }
+function pick(v) { closeDD(true); if (v !== state.service) { state.service = v; load(); } }
+$('dd-btn').onclick = () => (dd.classList.contains('open') ? closeDD() : openDD());
+menu.onclick = (e) => { const li = e.target.closest('li[role=option]'); if (li) pick(li.dataset.v); };
+menu.onmousemove = (e) => { const li = e.target.closest('li[role=option]'); if (li) setActive(items().indexOf(li)); };
+menu.onkeydown = (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); setActive(ddIdx + 1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(ddIdx - 1); }
+  else if (e.key === 'Home') { e.preventDefault(); setActive(0); } else if (e.key === 'End') { e.preventDefault(); setActive(99); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(items()[ddIdx].dataset.v); }
+  else if (e.key === 'Escape' || e.key === 'Tab') closeDD(e.key === 'Escape');
+  else if (e.key.length === 1) { const i = items().findIndex((x) => x.textContent.trim().toLowerCase().startsWith(e.key.toLowerCase())); if (i >= 0) setActive(i); }
+};
+$('dd-btn').onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); openDD(); } };
+document.addEventListener('mousedown', (e) => { if (!dd.contains(e.target)) closeDD(); });
+/* custom date pickers */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const pad = (n) => String(n).padStart(2, '0'), iso = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
+const prettyDate = (v) => `${+v.slice(8)} ${MONTHS[+v.slice(5, 7) - 1].slice(0, 3)} ${v.slice(0, 4)}`;
+const monthIdx = (v) => +v.slice(0, 4) * 12 + (+v.slice(5, 7) - 1);
+function makePicker(key) {
+  const root = $('dp-' + key); let view = null;
+  root.innerHTML = `<button type="button" class="dp-btn" aria-haspopup="dialog" aria-expanded="false">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span class="lbl"></span></button>
+    <div class="dp-pop" role="dialog" aria-label="Choose ${key} date"></div>`;
+  const btn = root.querySelector('.dp-btn'), pop = root.querySelector('.dp-pop');
+  const bounds = () => ({ min: key === 'to' && state.from ? state.from : data.meta.from, max: key === 'from' && state.to ? state.to : data.meta.to });
+  function sync() {
+    root.classList.toggle('set', !!state[key]);
+    btn.querySelector('.lbl').innerHTML = state[key] ? prettyDate(state[key]) : `<span class="ph">${key === 'from' ? 'Start' : 'End'} · any</span>`;
+    if (root.classList.contains('open')) draw();
+  }
+  function draw() {
+    const { min, max } = bounds(), { y, m } = view, first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+    const other = key === 'from' ? state.to : state.from, both = state.from && state.to;
+    let cells = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => `<div class="dow">${d}</div>`).join('') + '<span></span>'.repeat(first);
+    for (let d = 1; d <= days; d++) {
+      const v = iso(y, m, d), off = v < min || v > max, inr = both && v > state.from && v < state.to;
+      cells += `<button type="button" data-v="${v}" ${off ? 'disabled' : ''} class="${v === state[key] ? 'sel' : inr ? 'inr' : v === other ? 'edge' : ''}">${d}</button>`;
+    }
+    const idx = y * 12 + m;
+    pop.innerHTML = `<div class="dp-head"><button type="button" class="dp-nav" data-n="-1" ${idx > monthIdx(data.meta.from) ? '' : 'disabled'} aria-label="Previous month">‹</button><b>${MONTHS[m]} ${y}</b>
+      <button type="button" class="dp-nav" data-n="1" ${idx < monthIdx(data.meta.to) ? '' : 'disabled'} aria-label="Next month">›</button></div><div class="dp-grid">${cells}</div>
+      <div class="dp-foot"><button type="button" data-a="clear">Clear</button><button type="button" data-a="edge">${key === 'from' ? 'First day' : 'Latest day'}</button></div>`;
+  }
+  const set = (v) => { state[key] = v; close(); customRange(); load(); };
+  function open() { pickers.forEach((p) => p.close()); const b = state[key] || (key === 'from' ? data.meta.from : data.meta.to); view = { y: +b.slice(0, 4), m: +b.slice(5, 7) - 1 }; root.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); draw(); }
+  function close() { root.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+  btn.onclick = () => (root.classList.contains('open') ? close() : open());
+  pop.onclick = (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.v) return set(t.dataset.v);
+    if (t.dataset.n) { const n = view.y * 12 + view.m + +t.dataset.n; view = { y: Math.floor(n / 12), m: n % 12 }; return draw(); }
+    if (t.dataset.a === 'clear') set('');
+    if (t.dataset.a === 'edge') set(key === 'from' ? data.meta.from : data.meta.to);
+  };
+  root.onkeydown = (e) => { if (e.key === 'Escape') { close(); btn.focus(); } };
+  return { sync, close, el: root };
+}
+const pickers = [makePicker('from'), makePicker('to')];
+document.addEventListener('mousedown', (e) => pickers.forEach((p) => { if (!p.el.contains(e.target)) p.close(); }));
+$('quick').onclick = (e) => e.target.dataset.d !== undefined && setRange(+e.target.dataset.d);
+$('q').oninput = renderTable;
+$('reset').onclick = () => { state = { service: '', from: '', to: '' }; $('q').value = ''; setRange(0); };
+$('rows').onclick = (e) => { const tr = e.target.closest('tr[data-s]'); if (!tr) return; state.service = state.service === tr.dataset.s ? '' : tr.dataset.s; load(); };
+$('alerts').onclick = (e) => { const b = e.target.closest('.go'); if (b) { state.service = b.dataset.s; load(); window.scrollTo({ top: 0, behavior: 'smooth' }); } };
+document.querySelector('thead').onclick = (e) => { const k = e.target.closest('th')?.dataset.k; if (!k) return; sort = { k, dir: sort.k === k ? -sort.dir : 1 }; renderTable(); };
+load();
+</script>
+</body>
+</html>

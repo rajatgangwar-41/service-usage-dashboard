@@ -37,3 +37,6 @@ Alert thresholds are hard-coded; I'd make them configurable per service and comp
 
 ## How it was built
 Built with Claude Code (not Codex). I inspected the data first, listed the problems, decided how each is handled, then built the API, tests and UI around that. The cleaning and trend rules are mine to defend: see `lib/clean.js` and `lib/metrics.js`.
+
+## Live demo (static)
+`docs/index.html` is the same page with the data and the same `lib/` code bundled in, so it runs on GitHub Pages without a server (`npm run build:static` regenerates it). The Node API (`npm start`) is the real server version; the static page calls the same `cleanRows` and `summarise` functions in the browser instead of over HTTP.
